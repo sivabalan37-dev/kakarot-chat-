@@ -146,7 +146,6 @@ jobs:
                       storeFile = file(keystoreProperties["storeFile"] as String)
                       storePassword = keystoreProperties["storePassword"] as String
                   }
-              }
           ''', 1)
           s = re.sub(r'signingConfig = signingConfigs.getByName\("debug"\)', 'signingConfig = signingConfigs.getByName("release")', s, count=1)
           if 'signingConfig = signingConfigs.getByName("release")' not in s:
