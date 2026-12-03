@@ -148,7 +148,9 @@ jobs:
                   }
               }
           ''', 1)
-          s = re.sub(r'(getByName\("release"\)\s*\{)', r'\1\n            signingConfig = signingConfigs.getByName("release")', s, count=1)
+          s = re.sub(r'signingConfig = signingConfigs.getByName\("debug"\)', 'signingConfig = signingConfigs.getByName("release")', s, count=1)
+          if 'signingConfig = signingConfigs.getByName("release")' not in s:
+              s = re.sub(r'(getByName\("release"\)\s*\{)', r'\1\n            signingConfig = signingConfigs.getByName("release")', s, count=1)
           if 'signingConfig = signingConfigs.getByName("release")' not in s:
               raise SystemExit('Could not attach release signing config to release build type.')
           p.write_text(s)
