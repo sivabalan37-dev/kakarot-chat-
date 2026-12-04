@@ -88,7 +88,7 @@ jobs:
           app_plugin = '    id("com.google.gms.google-services")'
           if 'com.google.gms.google-services' not in text:
               text = text.replace('plugins {', 'plugins {\n' + app_plugin, 1)
-          text = text = text.replace('applicationId = "com.example.chat"', 'applicationId = "com.sivabalan.kakarotchat"')
+          text = text.replace('applicationId = "com.example.chat"', 'applicationId = "com.sivabalan.kakarotchat"')
           app.write_text(text)
           PY
           grep -q 'applicationId = "com.sivabalan.kakarotchat"' android/app/build.gradle.kts
