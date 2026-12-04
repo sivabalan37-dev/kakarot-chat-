@@ -43,7 +43,7 @@ jobs:
           cache: true
 
       - name: Generate Android platform project
-        run: flutter create --platforms=android --org com.kakarot --project-name chat --no-pub .
+        run: flutter create --platforms=android --org com.sivabalan --project-name kakarotchat --no-pub .
 
       - name: Configure Firebase Android app
         id: firebase_config
@@ -59,9 +59,9 @@ jobs:
           if (!text && encoded) text = Buffer.from(encoded, 'base64').toString('utf8');
           if (!text) throw new Error('Add GOOGLE_SERVICES_JSON or GOOGLE_SERVICES_JSON_BASE64 to repository Actions secrets.');
           const config = JSON.parse(text);
-          if (config.project_info?.project_id !== 'kakarot-chat') throw new Error('Wrong Firebase project; expected kakarot-chat.');
-          const app = (config.client || []).find(x => x.client_info?.android_client_info?.package_name === 'com.kakarot.chat');
-          if (!app) throw new Error('Firebase Android package com.kakarot.chat was not found.');
+          if (config.project_info?.project_id !== 'kakarot-chat-d207a') throw new Error('Wrong Firebase project; expected kakarot-chat-d207a.');
+          const app = (config.client || []).find(x => x.client_info?.android_client_info?.package_name === 'com.sivabalan.kakarotchat');
+          if (!app) throw new Error('Firebase Android package com.sivabalan.kakarotchat was not found.');
           const oauth = app.oauth_client || [];
           if (!oauth.some(x => x.client_type === 1)) throw new Error('Android OAuth client missing. Check the app signing SHA fingerprints.');
           const web = oauth.find(x => x.client_type === 3);
@@ -88,10 +88,10 @@ jobs:
           app_plugin = '    id("com.google.gms.google-services")'
           if 'com.google.gms.google-services' not in text:
               text = text.replace('plugins {', 'plugins {\n' + app_plugin, 1)
-          text = text.replace('applicationId = "com.example.chat"', 'applicationId = "com.kakarot.chat"')
+          text = text = text.replace('applicationId = "com.example.chat"', 'applicationId = "com.sivabalan.kakarotchat"')
           app.write_text(text)
           PY
-          grep -q 'applicationId = "com.kakarot.chat"' android/app/build.gradle.kts
+          grep -q 'applicationId = "com.sivabalan.kakarotchat"' android/app/build.gradle.kts
 
       - name: Resolve Flutter dependencies
         run: flutter pub get
