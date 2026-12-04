@@ -135,7 +135,9 @@ jobs:
           s = p.read_text()
           if 'signingConfigs {' not in s:
               s = s.replace('android {', '''
-          val keystoreProperties = java.util.Properties().apply {
+          import java.util.Properties
+
+          val keystoreProperties = Properties().apply {
               load(rootProject.file("key.properties").inputStream())
           }
           android {
