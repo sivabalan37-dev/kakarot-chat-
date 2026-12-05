@@ -175,6 +175,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     if (!_chatReady || _uploadTask != null) return;
     try {
       final selection = await FilePicker.pickFiles(allowMultiple: false, withData: false);
+      if (!mounted) return;
       if (selection == null || selection.files.isEmpty) return;
       final selected = selection.files.single;
       final filePath = selected.path;
@@ -309,9 +310,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
     final existing = _temporaryCopies[message.id];
     if (existing != null && await existing.exists()) {
+      if (!mounted) return;
       await OpenFilex.open(existing.path);
       return;
     }
+    if (!mounted) return;
 
     final approved = await showDialog<bool>(
       context: context,
