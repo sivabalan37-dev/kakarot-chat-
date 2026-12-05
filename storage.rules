@@ -29,7 +29,7 @@ service firebase.storage {
       allow create: if isMember()
         && request.auth.uid == uid
         && request.resource.size > 0
-        && request.resource.size <= 5 * 1024 * 1024 * 1024
+        && request.resource.size <= 15 * 1024 * 1024
         && safeType();
       // Only the sender can remove their own object from cloud storage.
       allow delete: if isMember() && request.auth.uid == uid;
