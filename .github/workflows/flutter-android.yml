@@ -2,9 +2,9 @@ name: Flutter Android Migration CI
 
 on:
   push:
-    branches: [ flutter-migration ]
+    branches: [ flutter-migration, features/voice-video-5gb ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, flutter-migration ]
     paths:
       - 'lib/**'
       - 'test/**'
@@ -12,6 +12,9 @@ on:
       - 'functions/**'
       - 'firebase.json'
       - '.github/workflows/flutter-android.yml'
+      - 'firestore.rules'
+      - 'storage.rules'
+      - 'docs/VOICE_VIDEO_AND_5GB_FILES.md'
   workflow_dispatch:
 
 permissions:
@@ -38,7 +41,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.44.0'
+          flutter-version: '3.44.2'
           channel: stable
           cache: true
 
