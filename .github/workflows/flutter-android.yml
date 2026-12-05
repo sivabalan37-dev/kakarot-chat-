@@ -122,6 +122,8 @@ jobs:
           test -n "$ANDROID_KEY_ALIAS" || { echo 'Missing ANDROID_KEY_ALIAS Actions secret.'; exit 1; }
           test -n "$ANDROID_KEY_PASSWORD" || { echo 'Missing ANDROID_KEY_PASSWORD Actions secret.'; exit 1; }
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+          keytool -list -keystore android/app/upload-keystore.jks -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD" >/dev/null
+          echo 'Keystore file, store password and alias validated.'
           cat > android/key.properties <<EOF
           storePassword=$ANDROID_KEYSTORE_PASSWORD
           keyPassword=$ANDROID_KEY_PASSWORD
@@ -158,15 +160,22 @@ jobs:
           p.write_text(s)
           PY
 
-      - name: Build signed release APK
+      - name: Build signed Google Play App Bundle
+        env:
+          GOOGLE_SERVER_CLIENT_ID: ${{ steps.firebase_config.outputs.web_client_id }}
+        run: flutter build appbundle --release --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID"
+
+      - name: Build signed release APK for device testing
         env:
           GOOGLE_SERVER_CLIENT_ID: ${{ steps.firebase_config.outputs.web_client_id }}
         run: flutter build apk --release --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID"
 
-      - name: Upload signed release APK
+      - name: Upload signed Android release files
         uses: actions/upload-artifact@v4
         with:
           name: kakarot-chat-android-release
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: |
+            build/app/outputs/bundle/release/app-release.aab
+            build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
