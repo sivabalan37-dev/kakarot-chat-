@@ -1,7 +1,9 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    // Files are private to the two authenticated members of the matching chat.
+    // Cloud-only chat attachments. Reads require Firebase Auth and membership
+    // in the matching two-person chat. Downloads are initiated by the user in
+    // the app; no public download token is written into Firestore messages.
     match /chat_uploads/{chatId}/{uid}/{fileName} {
       function chatMembers() {
         return firestore.get(/databases/(default)/documents/chats/$(chatId)).data.participants;
@@ -12,24 +14,26 @@ service firebase.storage {
       function safeType() {
         return request.resource.contentType.matches('image/.*')
           || request.resource.contentType.matches('audio/.*')
-          || request.resource.contentType == 'video/mp4'
+          || request.resource.contentType.matches('video/.*')
           || request.resource.contentType == 'text/plain'
           || request.resource.contentType == 'application/pdf'
           || request.resource.contentType == 'application/zip'
-          || request.resource.contentType == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-          || request.resource.contentType == 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-          || request.resource.contentType == 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+          || request.resource.contentType == 'application/octet-stream'
           || request.resource.contentType == 'application/msword'
           || request.resource.contentType == 'application/vnd.ms-excel'
-          || request.resource.contentType == 'application/vnd.ms-powerpoint';
+          || request.resource.contentType == 'application/vnd.ms-powerpoint'
+          || request.resource.contentType.matches('application/vnd.openxmlformats-officedocument\\..*');
       }
+
       allow read: if isMember();
       allow create: if isMember()
         && request.auth.uid == uid
         && request.resource.size > 0
-        && request.resource.size <= 15 * 1024 * 1024
+        && request.resource.size <= 5 * 1024 * 1024 * 1024
         && safeType();
-      allow update, delete: if false;
+      // Only the sender can remove their own object from cloud storage.
+      allow delete: if isMember() && request.auth.uid == uid;
+      allow update: if false;
     }
   }
 }
