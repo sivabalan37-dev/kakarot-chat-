@@ -331,6 +331,20 @@ class _CallScreenState extends State<CallScreen> {
     if (mounted) setState(() => _cameraOn = enabled);
   }
 
+  Future<void> _deleteCallSignals() async {
+    try {
+      final snapshot = await _callRef.collection('signals').get();
+      if (snapshot.docs.isEmpty) return;
+      final batch = _db.batch();
+      for (final document in snapshot.docs) {
+        batch.delete(document.reference);
+      }
+      await batch.commit();
+    } catch (_) {
+      // Signal cleanup is best-effort; access remains limited to call participants.
+    }
+  }
+
   Future<void> _endCall() async {
     if (_leaving) return;
     _leaving = true;
@@ -343,6 +357,7 @@ class _CallScreenState extends State<CallScreen> {
     } catch (_) {
       // The remote party still sees the connection close if Firestore is offline.
     }
+    await _deleteCallSignals();
     await _disposeMedia();
     if (mounted) Navigator.of(context).pop();
   }
@@ -350,6 +365,7 @@ class _CallScreenState extends State<CallScreen> {
   Future<void> _finishFromRemote() async {
     if (_leaving) return;
     _leaving = true;
+    await _deleteCallSignals();
     await _disposeMedia();
     if (mounted) Navigator.of(context).pop();
   }
