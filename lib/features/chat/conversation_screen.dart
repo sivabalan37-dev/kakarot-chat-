@@ -11,7 +11,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../calls/call_screen.dart';
 
-const int _maxFileBytes = 5 * 1024 * 1024 * 1024;
+const int _maxFileBytes = 15 * 1024 * 1024;
 
 class ChatConversationScreen extends StatefulWidget {
   const ChatConversationScreen({
@@ -189,7 +189,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         return;
       }
       if (fileSize > _maxFileBytes) {
-        _showMessage('The maximum file size is 5 GB.');
+        _showMessage('The maximum file size is 15 MB.');
         return;
       }
       final extension = (selected.extension ?? '').toLowerCase();
@@ -568,7 +568,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
               child: Row(
                 children: [
                   IconButton(
-                    tooltip: 'Share a file (up to 5 GB)',
+                    tooltip: 'Share a file (up to 15 MB)',
                     onPressed: _chatReady && _uploadTask == null ? _pickAndUploadFile : null,
                     icon: const Icon(Icons.attach_file),
                   ),
