@@ -208,7 +208,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         builder: (dialogContext) => AlertDialog(
           title: const Text('Upload file to cloud?'),
           content: Text(
-            '${selected.name}\n${_formatBytes(selected.size)}\n\n'
+            '${selected.name}\n${_formatBytes(fileSize)}\n\n'
             'The file will be stored in your private chat storage. '
             'The other person must choose to accept it before downloading.',
           ),
