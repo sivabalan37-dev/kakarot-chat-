@@ -174,7 +174,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   Future<void> _pickAndUploadFile() async {
     if (!_chatReady || _uploadTask != null) return;
     try {
-      final selection = await FilePicker.pickFiles(allowMultiple: false);
+      final selection = await FilePicker.pickFiles(allowMultiple: false, withData: false);
       if (selection == null || selection.files.isEmpty) return;
       final selected = selection.files.single;
       final filePath = selected.path;
