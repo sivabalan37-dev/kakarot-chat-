@@ -117,8 +117,7 @@ service cloud.firestore {
         && request.resource.data.status == 'ringing'
         && request.resource.data.chat_id is string
         && request.resource.data.caller_id in chatOf(request.resource.data.chat_id).participants
-        && request.resource.data.callee_id in chatOf(request.resource.data.chat_id).participants
-        ;
+        && request.resource.data.callee_id in chatOf(request.resource.data.chat_id).participants;
       // The callee_id filter used by the incoming-call listener is compatible
       // with this rule, and the caller can read their own outgoing call.
       allow get, list: if signedIn()
