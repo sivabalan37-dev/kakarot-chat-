@@ -78,9 +78,10 @@ service cloud.firestore {
         && (!request.resource.data.keys().hasAny(['attachment_path'])
           || (request.resource.data.attachment_path is string
             && request.resource.data.attachment_path.size() <= 512
-            && request.resource.data.attachment_path.matches('^chat_uploads/' + request.resource.data.chat_id + '/' + request.auth.uid + '/.*            && request.resource.data.attachment_size is int
+            && request.resource.data.attachment_path.matches('^chat_uploads/' + request.resource.data.chat_id + '/' + request.auth.uid + '/.*')
+            && request.resource.data.attachment_size is int
             && request.resource.data.attachment_size > 0
-            && request.resource.data.attachment_size <= 5368709120))
+            && request.resource.data.attachment_size <= 15728640))
         && request.resource.data.deleted_for == []
         && request.resource.data.read_at == null
         && request.resource.data.delivered_at == null
