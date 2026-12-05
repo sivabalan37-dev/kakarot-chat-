@@ -2,9 +2,9 @@ name: Flutter Android Migration CI
 
 on:
   push:
-    branches: [ flutter-migration ]
+    branches: [ flutter-migration, features/voice-video-5gb ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, flutter-migration ]
     paths:
       - 'lib/**'
       - 'test/**'
