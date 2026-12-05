@@ -19,7 +19,7 @@ dependencies:
   google_sign_in: ^7.2.0
   flutter_webrtc: ^1.7.0
   permission_handler: ^12.0.3
-  file_picker: ^11.0.3
+  file_picker: ^13.4.1
   path_provider: ^2.1.6
   open_filex: ^5.0.0
 dev_dependencies:
