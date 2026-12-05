@@ -302,11 +302,11 @@ class _CallScreenState extends State<CallScreen> {
     await _callRef.collection('signals').add({
       'sender_id': _uid,
       'kind': kind,
-      if (sdp != null) 'sdp': sdp,
-      if (sdpType != null) 'sdp_type': sdpType,
-      if (candidate != null) 'candidate': candidate,
-      if (sdpMid != null) 'sdp_mid': sdpMid,
-      if (sdpMLineIndex != null) 'sdp_mline_index': sdpMLineIndex,
+      'sdp': sdp,
+      'sdp_type': sdpType,
+      'candidate': candidate,
+      'sdp_mid': sdpMid,
+      'sdp_mline_index': sdpMLineIndex,
       'created_at': FieldValue.serverTimestamp(),
     });
   }
