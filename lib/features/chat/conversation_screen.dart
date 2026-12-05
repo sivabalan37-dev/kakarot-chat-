@@ -78,10 +78,22 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     }
   }
 
+  Future<void> _cleanupTemporaryCopies() async {
+    for (final file in _temporaryCopies.values) {
+      try {
+        if (await file.exists()) await file.delete();
+      } catch (_) {
+        // The operating system may already have cleared temporary cache files.
+      }
+    }
+    _temporaryCopies.clear();
+  }
+
   @override
   void dispose() {
     _uploadEvents?.cancel();
     _downloadEvents?.cancel();
+    unawaited(_cleanupTemporaryCopies());
     _text.dispose();
     _scroll.dispose();
     super.dispose();
