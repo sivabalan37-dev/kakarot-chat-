@@ -174,20 +174,21 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   Future<void> _pickAndUploadFile() async {
     if (!_chatReady || _uploadTask != null) return;
     try {
-      final selection = await FilePicker.pickFiles(allowMultiple: false, withData: false);
+      final selected = await FilePicker.pickFile();
       if (!mounted) return;
-      if (selection == null || selection.files.isEmpty) return;
-      final selected = selection.files.single;
+      if (selected == null) return;
       final filePath = selected.path;
       if (filePath == null || filePath.isEmpty) {
         _showMessage('This file provider did not give Kakarot Chat a readable file.');
         return;
       }
-      if (selected.size <= 0) {
+      final file = File(filePath);
+      final fileSize = await file.length();
+      if (fileSize <= 0) {
         _showMessage('The selected file is empty.');
         return;
       }
-      if (selected.size > _maxFileBytes) {
+      if (fileSize > _maxFileBytes) {
         _showMessage('The maximum file size is 5 GB.');
         return;
       }
@@ -224,7 +225,6 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       );
       if (approved != true || !mounted) return;
 
-      final file = File(filePath);
       final messageRef = _db.collection('messages').doc();
       final safeName = selected.name.replaceAll(RegExp(r'[^a-zA-Z0-9._() -]'), '_');
       final objectPath = 'chat_uploads/${widget.chatId}/$_uid/${messageRef.id}_$safeName';
@@ -267,7 +267,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         'attachment_path': objectPath,
         'attachment_name': safeName,
         'attachment_type': contentType,
-        'attachment_size': selected.size,
+        'attachment_size': fileSize,
         'sent_at': now,
         'delivered_at': null,
         'read_at': null,
