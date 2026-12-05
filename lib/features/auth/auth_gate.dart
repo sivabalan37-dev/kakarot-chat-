@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
@@ -25,6 +26,16 @@ class _AuthGateState extends State<AuthGate> {
     return FirebaseFirestore.instance.collection('profiles').doc(uid).get();
   }
 
+  String _diagnosticFor(Object? error) {
+    if (error is FirebaseFunctionsException) {
+      return 'Profile service error: ${error.code}';
+    }
+    if (error is FirebaseException) {
+      return 'Firebase error: ${error.code}';
+    }
+    return 'Unexpected profile loading error.';
+  }
+
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<User?>(
@@ -46,6 +57,7 @@ class _AuthGateState extends State<AuthGate> {
             }
             if (profileSnapshot.hasError) {
               return _ProfileLoadError(
+                diagnostic: _diagnosticFor(profileSnapshot.error),
                 onRetry: () => setState(() => _profileAttempt++),
                 onSignOut: GoogleAuthService.instance.signOut,
               );
@@ -81,10 +93,12 @@ class _LoadingScreen extends StatelessWidget {
 
 class _ProfileLoadError extends StatelessWidget {
   const _ProfileLoadError({
+    required this.diagnostic,
     required this.onRetry,
     required this.onSignOut,
   });
 
+  final String diagnostic;
   final VoidCallback onRetry;
   final Future<void> Function() onSignOut;
 
@@ -97,6 +111,8 @@ class _ProfileLoadError extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Text('Could not load your profile. Check your connection.'),
+                const SizedBox(height: 8),
+                Text(diagnostic, textAlign: TextAlign.center),
                 const SizedBox(height: 16),
                 FilledButton(onPressed: onRetry, child: const Text('Retry')),
                 TextButton(onPressed: onSignOut, child: const Text('Sign out')),
