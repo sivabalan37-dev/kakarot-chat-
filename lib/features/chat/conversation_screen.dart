@@ -184,6 +184,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       }
       final file = File(filePath);
       final fileSize = await file.length();
+      if (!mounted) return;
       if (fileSize <= 0) {
         _showMessage('The selected file is empty.');
         return;
