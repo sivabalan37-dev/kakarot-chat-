@@ -99,6 +99,7 @@ class _ChatHomeScreenState extends State<ChatHomeScreen> {
       if (action == 'accept') {
         await call.reference.update({
           'status': 'accepted',
+          'updated_by': _uid,
           'updated_at': FieldValue.serverTimestamp(),
         });
         if (!mounted) return;
@@ -113,6 +114,7 @@ class _ChatHomeScreenState extends State<ChatHomeScreen> {
       } else if (action == 'decline') {
         await call.reference.update({
           'status': 'rejected',
+          'updated_by': _uid,
           'updated_at': FieldValue.serverTimestamp(),
         });
       }
@@ -307,7 +309,8 @@ class _ChatHomeScreenState extends State<ChatHomeScreen> {
             final participants = (chat['participants'] as List<dynamic>? ?? [])
                 .whereType<String>()
                 .toList();
-            final otherId = participants.where((id) => id != _uid).firstOrNull;
+            final otherIds = participants.where((id) => id != _uid).toList();
+            final otherId = otherIds.isEmpty ? null : otherIds.first;
             if (otherId == null) return const SizedBox.shrink();
             return FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
               future: FirebaseFirestore.instance.collection('profiles').doc(otherId).get(),
