@@ -1,4 +1,4 @@
-# Voice/video calling and private 5 GB file transfer
+# Voice/video calling and private 15 MB file sharing
 
 This feature branch adds the Flutter chat conversation screen, one-to-one voice/video calling, and cloud attachment transfer. It is based on `flutter-migration`; it does not modify production `main`.
 
@@ -8,7 +8,7 @@ This feature branch adds the Flutter chat conversation screen, one-to-one voice/
 - Voice/video call invitations are stored in `calls/{callId}`. The callee sees an in-app accept/decline prompt while Kakarot Chat is open.
 - WebRTC uses microphone media for voice calls and camera + microphone for video calls. Kakarot Chat explains the requested permissions before Android requests them.
 - Call controls include mute/unmute, camera on/off, and end call.
-- File selection asks for confirmation before upload, enforces a 5 GiB maximum, and uses Firebase Storage resumable upload tasks with progress, pause, resume, and cancel.
+- File selection asks for confirmation before upload, enforces a 15 MB maximum, and uses Firebase Storage resumable upload tasks with progress, pause, resume, and cancel.
 - The receiving participant must choose **Accept and download**. The app puts the temporary copy in the app's cache directory, not Gallery or Downloads. Temporary copies are deleted when the conversation screen closes; users can also delete a copy from the attachment card.
 - Firestore and Storage rules in this branch restrict calls, signalling and files to authenticated chat participants.
 
@@ -22,7 +22,7 @@ This feature branch adds the Flutter chat conversation screen, one-to-one voice/
 ## Required setup before end-to-end use
 
 1. Confirm the Flutter app and Android `google-services.json` point to the same intended Firebase project. The migration workflow validates a specific project and Android package; check the Firebase Console before deploying anything.
-2. Check that the Firebase project is on the **Blaze** billing plan and has Storage enabled. Large transfers consume storage and network egress and can incur charges. A 5 GB app-side maximum is not a promise of unlimited free storage.
+2. Check that the Firebase project is on the **Blaze** billing plan and has Storage enabled. Large transfers consume storage and network egress and can incur charges. A 15 MB per-file maximum still uses Firebase Storage and may incur storage and network charges.
 3. Back up Firestore and export/record the existing Storage rules before deploying the branch's rules.
 4. Review and test `firestore.rules` and `storage.rules` in the Firebase Emulator Suite, then deploy only to the confirmed project:
    ```bash
