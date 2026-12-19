@@ -57,7 +57,14 @@ service cloud.firestore {
     match /usernames/{usernameLower} {
       allow get: if signedIn();
       allow list: if false;
-      allow create, update: if signedIn()
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.username_lower == usernameLower
+        && usernameLower.matches('^[a-z][a-z0-9_]{2,19}$')
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.username_lower == usernameLower
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.username == request.resource.data.username;
+      allow update: if signedIn()
+        && resource.data.uid == request.auth.uid
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.username_lower == usernameLower
         && usernameLower.matches('^[a-z][a-z0-9_]{2,19}$')
