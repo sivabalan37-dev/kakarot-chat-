@@ -67,6 +67,8 @@ service cloud.firestore {
 }
 )
           && request.resource.data.username_changed_at == request.time
+          && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username_lower)).data.uid == uid
+          && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username_lower)).data.username == request.resource.data.username
           && (
             !('username_changed_at' in resource.data)
             || request.time >= resource.data.username_changed_at + duration.value(7, 'd')
