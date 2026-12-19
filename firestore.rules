@@ -37,7 +37,10 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create: if mine(uid)
         && request.resource.data.user_id == uid
-        && get(/databases/$(database)/documents/users/$(uid)).data.username == request.resource.data.username;
+        && (
+          !('username' in get(/databases/$(database)/documents/users/$(uid)).data)
+          || get(/databases/$(database)/documents/users/$(uid)).data.username == request.resource.data.username
+        );
       allow update: if mine(uid)
         && request.resource.data.user_id == uid
         && (
@@ -73,7 +76,68 @@ service cloud.firestore {
 
     // One acceptance record per user and terms/privacy version pair.
     match /terms_acceptance/{acceptanceId} {
-      allow get, list: if signedIn() && resource.data.user_id == request.auth.uid;
+      allow get: if signedIn() && acceptanceId.matches('^' + request.auth.uid + '_.*
+      allow create, update: if signedIn()
+        && request.resource.data.user_id == request.auth.uid
+        && request.resource.data.keys().hasAll([
+          'user_id', 'terms_version', 'privacy_version', 'accepted_at', 'app_version', 'device_id_hash'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'user_id', 'terms_version', 'privacy_version', 'accepted_at', 'app_version', 'device_id_hash'
+        ])
+        && request.resource.data.terms_version is string
+        && request.resource.data.privacy_version is string
+        && request.resource.data.app_version is string
+        && request.resource.data.device_id_hash.matches('^[a-f0-9]{64}$')
+        && request.resource.data.accepted_at == request.time;
+      allow delete: if false;
+    }
+
+    match /chats/{chatId} {
+      allow get: if signedIn() && (resource == null || request.auth.uid in resource.data.participants);
+      allow list: if signedIn() && request.auth.uid in resource.data.participants;
+      allow create: if signedIn()
+        && request.resource.data.participants.size() == 2
+        && request.resource.data.participants[0] != request.resource.data.participants[1]
+        && request.auth.uid in request.resource.data.participants
+        && chatId == request.resource.data.participants[0] + '_' + request.resource.data.participants[1];
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.participants
+        && request.resource.data.participants == resource.data.participants
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['last_message_at', 'last_message_text']);
+    }
+
+    match /messages/{messageId} {
+      allow read: if inChat(resource.data.chat_id);
+      allow create: if inChat(request.resource.data.chat_id)
+        && request.resource.data.message_id == messageId
+        && request.resource.data.sender_id == request.auth.uid
+        && request.resource.data.receiver_id != request.auth.uid
+        && request.resource.data.receiver_id in chatOf(request.resource.data.chat_id).participants
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 4000
+        && request.resource.data.attachment_url is string
+        && request.resource.data.attachment_url.size() <= 2048
+        && request.resource.data.deleted_for == []
+        && request.resource.data.read_at == null
+        && request.resource.data.delivered_at == null
+        && !exists(/databases/$(database)/documents/users/$(request.resource.data.receiver_id)/blocked/$(request.auth.uid));
+      allow update: if inChat(resource.data.chat_id)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['delivered_at', 'read_at', 'deleted_for'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['delivered_at', 'read_at'])
+            || request.auth.uid == resource.data.receiver_id)
+        && request.resource.data.deleted_for.toSet().difference(resource.data.deleted_for.toSet()).hasOnly([request.auth.uid])
+        && resource.data.deleted_for.toSet().difference(request.resource.data.deleted_for.toSet()).hasOnly([request.auth.uid]);
+      allow delete: if false;
+    }
+
+    match /reports/{reportId} {
+      allow create: if signedIn() && request.resource.data.reporter_id == request.auth.uid;
+    }
+  }
+}
+);
+      allow list: if false;
       allow create, update: if signedIn()
         && request.resource.data.user_id == request.auth.uid
         && request.resource.data.keys().hasAll([
