@@ -333,6 +333,7 @@ export function createOnboardingController({
 
         transaction.set(usernameRef, {
           uid: currentUser.uid,
+          username: result.username,
           username_lower: normalized,
           created_at: serverTimestamp()
         }, { merge: true });
