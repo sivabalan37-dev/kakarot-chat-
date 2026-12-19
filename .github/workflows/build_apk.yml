@@ -31,7 +31,7 @@ jobs:
       - name: Prepare web files and bundle native authentication bridge
         run: |
           mkdir -p www
-          cp index.html www/
+          cp index.html onboarding.js onboarding-validation.mjs www/
           cat > native-auth-entry.js <<'EOF'
           import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
           window.KCFirebaseAuthentication = FirebaseAuthentication;
@@ -167,6 +167,9 @@ jobs:
         run: |
           node --check cloud_server.js
           node --input-type=module --check < firebase.js
+          node --input-type=module --check < onboarding.js
+          node --check onboarding-validation.mjs
+          node --test tests/onboarding-validation.test.mjs
           node <<'NODE'
           const fs = require('fs');
           const html = fs.readFileSync('index.html', 'utf8');
