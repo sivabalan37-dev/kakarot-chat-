@@ -8,6 +8,7 @@ on:
       - "onboarding.js"
       - "onboarding-validation.mjs"
       - "tests/**"
+      - "firestore.rules"
       - ".github/workflows/onboarding-tests.yml"
   pull_request:
     paths:
