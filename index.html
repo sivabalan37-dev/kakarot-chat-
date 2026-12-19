@@ -45,10 +45,112 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
 #card .av{width:96px;height:96px;font-size:40px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--orange);padding:10px 16px;border-radius:10px;max-width:90vw}
 #why{color:#ff8a8a;margin:0;font-size:14px;overflow-wrap:anywhere}
+
+/* Module 1 onboarding */
+.onboard{width:100%;max-width:720px;min-height:100dvh;margin:0 auto;padding:22px 18px;justify-content:center;gap:16px}
+.onboard-card{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 16px 45px #0005}
+.onboard h2{font-size:24px;margin:0 0 8px}
+.onboard h3{font-size:16px;color:var(--orange);margin:18px 0 6px}
+.onboard p,.onboard li{color:#d5ddf5;line-height:1.55}
+.onboard small{white-space:normal}
+.welcome-icon{font-size:58px;text-align:center;margin-bottom:12px}
+.welcome-step{color:var(--mut);text-align:center}
+.welcome-dots{display:flex;justify-content:center;gap:8px}
+.welcome-dot{width:8px;height:8px;border-radius:50%;background:#536087}
+.welcome-dot.active{background:var(--orange);width:22px;border-radius:8px}
+.welcome-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:20px}
+.terms-scroll{height:48dvh;max-height:560px;min-height:250px;overflow-y:auto;background:#080f25;border:1px solid var(--line);border-radius:12px;padding:14px;overscroll-behavior:contain}
+.terms-scroll h3:first-child{margin-top:0}
+.terms-check{display:flex;align-items:flex-start;gap:10px;margin:14px 0;color:var(--tx);line-height:1.45}
+.terms-check input{width:20px;min-width:20px;height:20px;margin:1px 0 0}
+.onboard-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+.username-status{min-height:24px;margin:10px 0;font-size:14px}
+.state-available{color:#48d597}.state-taken,.state-invalid{color:#ff8585}.state-checking{color:#f6c85f}.state-idle{color:var(--mut)}
+.username-suggestions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.suggestion{border-color:var(--orange);color:var(--orange);padding:7px 10px}
+.username-rules{color:var(--mut);font-size:13px}
+.primer-list{display:grid;gap:12px;margin:18px 0}
+.primer-item{display:flex;align-items:flex-start;gap:12px}
+.primer-item strong{display:block}
+@media(max-width:420px){.onboard{padding:14px 12px}.onboard-card{padding:16px}.onboard h2{font-size:21px}.terms-scroll{height:50dvh}}
+
 </style>
 </head>
 <body>
 <main id="splash" class="screen"><div class="logo">Kakarot Chat</div><small id="slow" hidden>Connecting…</small></main>
+
+
+<main id="welcome" class="screen onboard" hidden>
+  <div class="onboard-card">
+    <div id="welcomeIcon" class="welcome-icon" aria-hidden="true">🔥</div>
+    <p id="welcomeStep" class="welcome-step">1 / 3</p>
+    <h2 id="welcomeTitle">Welcome to Kakarot Chat</h2>
+    <p id="welcomeBody">Chat with people you know.</p>
+    <div id="welcomeDots" class="welcome-dots" aria-hidden="true"></div>
+    <div class="welcome-actions">
+      <span class="logo" style="font-size:18px">Kakarot</span>
+      <button id="welcomeNext" class="pri" type="button">Next</button>
+    </div>
+  </div>
+</main>
+
+<main id="terms" class="screen onboard" hidden>
+  <div class="onboard-card">
+    <header><b>Terms &amp; Privacy</b><button id="termsExit" type="button">Exit</button></header>
+    <h2>Before you continue</h2>
+    <small id="termsVersionLabel">Terms 1.0.0 · Privacy 1.0.0</small>
+    <div id="termsScroll" class="terms-scroll" tabindex="0" role="region" aria-label="Terms and Privacy Policy">
+      <h3>1. Acceptable use</h3>
+      <p>Use Kakarot Chat respectfully and only for lawful communication. Keep your account secure, respect other users' privacy, and use block and report tools when needed. You are responsible for activity carried out through your account.</p>
+      <h3>2. Prohibited content and conduct</h3>
+      <p>Do not harass, threaten, impersonate, stalk, scam, spam, distribute malware, or share content that violates another person's rights. Content that exploits, sexualizes, grooms, or endangers a minor is prohibited. Do not use the service to plan or encourage violence or unlawful activity.</p>
+      <h3>3. Data we collect</h3>
+      <p>Kakarot Chat uses Google/Firebase Authentication and may process your account identifier, Google display name, email address, profile photo, chosen username, hashed email search value, presence status, chat messages, attachment metadata and files, reports, and notification tokens. A random app-installation identifier is hashed when recording terms acceptance. The app does not read your phone contacts as part of this module.</p>
+      <h3>4. How data is used</h3>
+      <p>Data is used to sign you in, show your profile, find users, deliver chats and attachments, maintain presence, support blocking and reporting, protect the service, and deliver notifications where enabled. Messages are currently stored in Firebase/Firestore and attachments in Firebase Storage. This release does not provide end-to-end encryption; do not treat messages as secret from the service provider.</p>
+      <h3>5. Minimum age</h3>
+      <p>You must be at least 13 years old to use Kakarot Chat. If you are not old enough under the laws that apply to you, do not create an account. A parent or guardian should help you understand these terms where required.</p>
+      <h3>6. Account deletion</h3>
+      <p>You may request account deletion through the support channel published with the official Kakarot Chat app release. This build does not yet include an automated in-app deletion feature. A deletion request may require account ownership verification. Some limited records may be retained where required for security, fraud prevention, or legal compliance.</p>
+      <h3>7. Third parties</h3>
+      <p>Sign-in, database, file storage, and push-notification functions rely on Google and Firebase services. Their processing is also subject to the applicable Google/Firebase terms and privacy information. The app does not sell your personal information.</p>
+      <h3>8. Changes to these terms</h3>
+      <p>Terms and Privacy versions may be updated. When a newer version is published, Kakarot Chat will ask you to review and accept it before continuing. The version and acceptance time are recorded against your account.</p>
+      <h3>9. Contact</h3>
+      <p>Use the support contact published alongside the official Kakarot Chat app release. Do not send passwords, verification codes, or private authentication tokens to support.</p>
+      <p><strong>Effective date:</strong> 19 December 2026. These terms describe the current app features and should be reviewed before public release.</p>
+    </div>
+    <label class="terms-check"><input id="termsAgree" type="checkbox" disabled> <span>I have scrolled through and read the Terms and Privacy Policy, and I agree.</span></label>
+    <div class="onboard-actions"><small>Scroll to the bottom to enable agreement.</small><button id="termsContinue" class="pri" type="button" disabled>Continue</button></div>
+  </div>
+</main>
+
+<main id="username" class="screen onboard" hidden>
+  <div class="onboard-card">
+    <div class="logo" style="font-size:22px;margin-bottom:18px">Choose your username</div>
+    <h2>How should people find you?</h2>
+    <p>Your username is separate from your Google name and is visible to other Kakarot Chat users.</p>
+    <input id="usernameInput" type="text" maxlength="20" minlength="3" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. Kakarot_77" aria-label="Username">
+    <p id="usernameStatus" class="username-status state-idle" role="status" aria-live="polite">Enter a username to check availability.</p>
+    <div id="usernameSuggestions" class="username-suggestions"></div>
+    <p class="username-rules">3–20 characters · start with a letter · letters, numbers and underscores only · case-insensitive unique. Username changes are limited to once every 7 days.</p>
+    <div class="onboard-actions"><span></span><button id="usernameContinue" class="pri" type="button" disabled>Save username</button></div>
+  </div>
+</main>
+
+<main id="permissionsPrimer" class="screen onboard" hidden>
+  <div class="onboard-card">
+    <div class="welcome-icon" aria-hidden="true">🔐</div>
+    <h2>Your privacy, your choice</h2>
+    <p>Kakarot Chat asks for access only when you use a feature that needs it. You can keep using the app when you decline.</p>
+    <div class="primer-list">
+      <div class="primer-item"><span aria-hidden="true">📷</span><div><strong>Camera</strong><small>Only for video calls or taking a photo.</small></div></div>
+      <div class="primer-item"><span aria-hidden="true">🎙️</span><div><strong>Microphone</strong><small>Only for voice/video calls or voice notes.</small></div></div>
+      <div class="primer-item"><span aria-hidden="true">🔔</span><div><strong>Notifications</strong><small>For message, room and game alerts. You can change this in Settings.</small></div></div>
+    </div>
+    <div class="onboard-actions"><small>You can change permissions in your phone settings.</small><button id="primerContinue" class="pri" type="button">Get started</button></div>
+  </div>
+</main>
 
 <main id="login" class="screen" hidden>
   <h1>Welcome to Kakarot Chat</h1>
@@ -123,6 +225,7 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithCredential, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where, orderBy, startAt, endAt, limit, onSnapshot, getDocs, serverTimestamp, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { createOnboardingController } from "./onboarding.js";
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
 
 window.__kc = 1; // tells the safety net above that the app script started (so Firebase was downloaded)
@@ -205,28 +308,96 @@ async function login() {
 }
 $("#go").onclick = $("#retry").onclick = login;
 
-// Runs on every app open (and on login/logout): restores the saved Firebase session, or shows the login screen.
+// Runs on every app open (and on login/logout). Existing Firebase account IDs and chat records are preserved.
 async function onUser(u) {
   unsubs.forEach((f) => f()); unsubs = []; clearInterval(beat); closeChat();
+  onboarding.reset();
   if (!u) { me = null; return show("login"); }
-  me = { uid: u.uid, email: u.email || "", username: u.displayName || (u.email || "user").split("@")[0], profile_photo: u.photoURL || "" };
+  me = { uid: u.uid, email: u.email || "", username: "", profile_photo: u.photoURL || "" };
+  try {
+    const profileData = await ensureProfile(u);
+    if (!me || me.uid !== u.uid) return;
+    me.username = profileData.username || "";
+    me.profile_photo = profileData.profile_photo || me.profile_photo;
+    $("#me").replaceChildren(avatar(me));
+    await onboarding.start(u, profileData);
+  } catch (error) {
+    console.error("Onboarding/profile startup failed:", error);
+    $("#failMsg").textContent = "Kakarot Chat could not finish account setup.";
+    $("#why").textContent = String((error && error.message) || error);
+    $("#why").hidden = false;
+    show("fail");
+  }
+}
+
+async function ensureProfile(u) {
+  const uref = doc(db, "users", u.uid);
+  const pref = doc(db, "profiles", u.uid);
+  const now = serverTimestamp();
+  const [userSnap, profileSnap] = await Promise.all([getDoc(uref), getDoc(pref)]);
+  const userData = userSnap.exists() ? userSnap.data() : {};
+  const profileData = profileSnap.exists() ? profileSnap.data() : {};
+  const username = String(userData.username || profileData.username || "").trim();
+  const usernameLower = String(userData.username_lower || profileData.username_lower || username.toLowerCase()).trim();
+  const profilePhoto = profileData.profile_photo || u.photoURL || "";
+  if (userSnap.exists()) {
+    await updateDoc(uref, { last_active_at: now, status: "online" });
+  } else {
+    await setDoc(uref, {
+      user_id: u.uid,
+      username,
+      username_lower: usernameLower,
+      profile_photo: profilePhoto,
+      google_id: u.providerData[0]?.uid || u.uid,
+      email: (u.email || "").toLowerCase(),
+      created_at: now,
+      last_active_at: now,
+      status: "online",
+      onboarding_completed: false
+    });
+  }
+
+  if (profileSnap.exists()) {
+    await updateDoc(pref, {
+      email_hash: await sha((u.email || "").toLowerCase()),
+      status: "online",
+      last_active_at: now
+    });
+  } else {
+    await setDoc(pref, {
+      user_id: u.uid,
+      username,
+      username_lower: usernameLower,
+      profile_photo: profilePhoto,
+      email_hash: await sha((u.email || "").toLowerCase()),
+      status: "online",
+      last_active_at: now
+    });
+  }
+  return { ...userData, ...profileData, username, username_lower: usernameLower, profile_photo: profilePhoto };
+}
+
+function enterHome() {
   $("#me").replaceChildren(avatar(me));
   show("home");
-  try { await ensureProfile(u); } catch { toast("Could not load your profile. Please try again."); }
-  if (!me || me.uid !== u.uid) return;
   presence("online");
   beat = setInterval(() => presence("online"), 60000);
   watchChats();
   enablePush(false);
 }
 
-async function ensureProfile(u) {
-  const uref = doc(db, "users", u.uid), now = serverTimestamp();
-  const base = { user_id: u.uid, username: me.username, profile_photo: me.profile_photo };
-  if ((await getDoc(uref)).exists()) await updateDoc(uref, { last_active_at: now, status: "online" });
-  else await setDoc(uref, { ...base, google_id: u.providerData[0]?.uid || u.uid, email: me.email.toLowerCase(), created_at: now, last_active_at: now, status: "online" });
-  await setDoc(doc(db, "profiles", u.uid), { ...base, username_lower: me.username.toLowerCase(), email_hash: await sha(me.email.toLowerCase()), status: "online", last_active_at: now }, { merge: true });
-}
+const onboarding = createOnboardingController({
+  db,
+  $,
+  show,
+  toast,
+  getMe: () => me,
+  setUsername: (username) => {
+    me.username = username;
+    $("#me").replaceChildren(avatar(me));
+  },
+  enterHome
+});
 
 function presence(status) {
   if (!me || !db) return;
@@ -488,7 +659,17 @@ function boot() {
   const done = () => { clearTimeout(slow); clearTimeout(dead); };
   try {
     initFirebase();
-    onAuthStateChanged(auth, (u) => { done(); onUser(u).catch((e) => console.error("Kakarot Chat error:", e)); }, (e) => { done(); fail("Firebase sign-in service error: " + ((e && e.message) || e)); });
+    let firstAuthResolution = true;
+    const splashStartedAt = Date.now();
+    onAuthStateChanged(auth, async (u) => {
+      done();
+      if (firstAuthResolution) {
+        firstAuthResolution = false;
+        const remaining = Math.max(0, 1500 - (Date.now() - splashStartedAt));
+        if (remaining) await new Promise((resolve) => setTimeout(resolve, remaining));
+      }
+      await onUser(u);
+    }, (e) => { done(); fail("Firebase sign-in service error: " + ((e && e.message) || e)); });
   } catch (e) { done(); fail("Firebase failed to start: " + ((e && e.message) || e)); }
 }
 boot();
