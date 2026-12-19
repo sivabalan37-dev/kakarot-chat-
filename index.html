@@ -128,13 +128,13 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
 <main id="username" class="screen onboard" hidden>
   <div class="onboard-card">
     <div class="logo" style="font-size:22px;margin-bottom:18px">Choose your username</div>
-    <h2>How should people find you?</h2>
-    <p>Your username is separate from your Google name and is visible to other Kakarot Chat users.</p>
+    <h2 id="usernameTitle">How should people find you?</h2>
+    <p id="usernameExplanation">Your username is separate from your Google name and is visible to other Kakarot Chat users.</p>
     <input id="usernameInput" type="text" maxlength="20" minlength="3" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. Kakarot_77" aria-label="Username">
     <p id="usernameStatus" class="username-status state-idle" role="status" aria-live="polite">Enter a username to check availability.</p>
     <div id="usernameSuggestions" class="username-suggestions"></div>
     <p class="username-rules">3–20 characters · start with a letter · letters, numbers and underscores only · case-insensitive unique. Username changes are limited to once every 7 days.</p>
-    <div class="onboard-actions"><span></span><button id="usernameContinue" class="pri" type="button" disabled>Save username</button></div>
+    <div class="onboard-actions"><button id="usernameBack" type="button" hidden>Back to Profile</button><button id="usernameContinue" class="pri" type="button" disabled>Save username</button></div>
   </div>
 </main>
 
@@ -395,6 +395,7 @@ const onboarding = createOnboardingController({
   setUsername: (username) => {
     me.username = username;
     $("#me").replaceChildren(avatar(me));
+    renderProfile();
   },
   enterHome
 });
@@ -443,8 +444,17 @@ async function search() {
   } catch { toast("Search failed. Please try again."); }
 }
 
+function renderProfile() {
+  $("#card").replaceChildren(
+    avatar(me),
+    h("strong", {}, me.username),
+    h("small", {}, me.email),
+    h("button", { type: "button", onclick: () => onboarding.openProfileEditor() }, "Change username"),
+    h("small", {}, "Username changes are limited to once every 7 days.")
+  );
+}
 $("#me").onclick = () => {
-  $("#card").replaceChildren(avatar(me), h("strong", {}, me.username), h("small", {}, me.email));
+  renderProfile();
   show("profile");
 };
 $("#pback").onclick = () => show("home");
