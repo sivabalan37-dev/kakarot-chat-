@@ -16,7 +16,7 @@ service cloud.firestore {
           .hasAny(['username', 'username_lower', 'username_changed_at'])
         || (
           request.resource.data.diff(resource.data).affectedKeys()
-            .hasAll(['username', 'username_lower', 'username_changed_at'])
+            .hasAny(['username', 'username_lower', 'username_changed_at'])
           && request.resource.data.username is string
           && request.resource.data.username_lower is string
           && request.resource.data.username_lower.matches('^[a-z][a-z0-9_]{2,19}
