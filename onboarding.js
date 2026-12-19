@@ -50,6 +50,7 @@ export function createOnboardingController({
   let usernameTimer = null;
   let usernameStatus = "idle";
   let checkedUsername = "";
+  let profileEditMode = false;
   let termsBottomReached = false;
   let busy = false;
 
@@ -232,9 +233,44 @@ export function createOnboardingController({
     input.value = userData.username || "";
     el("usernameContinue").disabled = true;
     el("usernameSuggestions").replaceChildren();
+    setText("usernameTitle", profileEditMode ? "Change your username" : "Choose your username");
+    setText("usernameExplanation", profileEditMode
+      ? "Your username is visible to other users. You can change it once every 7 days."
+      : "Your username is separate from your Google name and is visible to other Kakarot Chat users.");
+    setText("usernameContinue", profileEditMode ? "Update username" : "Save username");
+    el("usernameBack").hidden = !profileEditMode;
     setUsernameStatus("idle", "Choose a username to continue.");
     show("username");
     if (input.value) checkUsernameNow();
+  }
+
+  function backFromUsername() {
+    if (!profileEditMode) return;
+    profileEditMode = false;
+    show("profile");
+  }
+
+  async function openProfileEditor() {
+    if (!currentUser || userData.onboarding_completed !== true) return;
+    try {
+      const snap = await getDoc(doc(db, "users", currentUser.uid));
+      const data = snap.exists() ? snap.data() : {};
+      const changedAt = data.username_changed_at;
+      const changedMs = changedAt && typeof changedAt.toMillis === "function"
+        ? changedAt.toMillis()
+        : (typeof changedAt === "number" ? changedAt : 0);
+      const nextAllowed = changedMs ? changedMs + 7 * 24 * 60 * 60 * 1000 : 0;
+      if (nextAllowed && Date.now() < nextAllowed) {
+        toast("You can change your username again after " + new Date(nextAllowed).toLocaleString() + ".");
+        return;
+      }
+      userData = { ...userData, ...data };
+      profileEditMode = true;
+      showUsername();
+    } catch (error) {
+      console.error("Could not open username editor:", error);
+      toast("Could not load your username settings. Please try again.");
+    }
   }
 
   function setUsernameStatus(status, message, suggestions = []) {
@@ -359,7 +395,13 @@ export function createOnboardingController({
       userData.username = result.username;
       userData.username_lower = normalized;
       setUsername(result.username);
-      show("permissionsPrimer");
+      if (profileEditMode) {
+        profileEditMode = false;
+        show("profile");
+        toast("Username updated.");
+      } else {
+        show("permissionsPrimer");
+      }
     } catch (error) {
       console.error("Username claim failed:", error);
       if (String(error && error.message).includes("USERNAME_TAKEN")) {
@@ -401,12 +443,14 @@ export function createOnboardingController({
     el("termsContinue").addEventListener("click", acceptTerms);
     el("usernameInput").addEventListener("input", scheduleUsernameCheck);
     el("usernameContinue").addEventListener("click", claimUsername);
+    el("usernameBack").addEventListener("click", backFromUsername);
     el("primerContinue").addEventListener("click", finishOnboarding);
   }
 
   async function start(user, profileData) {
     currentUser = user;
     userData = profileData || {};
+    profileEditMode = false;
     await loadLegalVersions();
     if (userData.welcome_seen !== true) {
       showWelcome();
@@ -424,11 +468,12 @@ export function createOnboardingController({
     busy = false;
     currentUser = null;
     userData = {};
+    profileEditMode = false;
     usernameStatus = "idle";
     checkedUsername = "";
   }
 
   attachListeners();
 
-  return { start, reset };
+  return { start, reset, openProfileEditor };
 }
