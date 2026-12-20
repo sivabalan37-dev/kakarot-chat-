@@ -57,7 +57,7 @@ test("Firestore restricts legal acceptance to the signed-in owner and expected f
 test("legal screen includes core use, privacy, safety, deletion and third-party service notices", () => {
   assert.match(html, /Acceptable use/);
   assert.match(html, /Data we collect/);
-  assert.match(html, /Age and safety/);
+  assert.match(html, /Minimum age/);
   assert.match(html, /Account deletion/);
   assert.match(html, /Google and Firebase services/);
 });
