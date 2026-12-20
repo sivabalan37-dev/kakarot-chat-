@@ -14,7 +14,9 @@ import {
   runTransaction,
   serverTimestamp,
   writeBatch,
-  setDoc
+  setDoc,
+  updateDoc,
+  deleteDoc
 } from "firebase/firestore";
 
 const rules = await readFile(new URL("../firestore.rules", import.meta.url), "utf8");
@@ -191,4 +193,113 @@ test("room capacity cannot be exceeded by a direct client transaction", async ()
       joined_at: serverTimestamp()
     });
   }));
+});
+
+
+test("owner can rename a room and atomically rotate its invite code", async () => {
+  const room = await createPublicRoom({ roomId: "rotate_room", code: "ABC567" });
+  const roomRef = doc(room.ownerDb, "rooms", room.roomId);
+  await assertSucceeds(updateDoc(roomRef, { name: "Renamed Room" }));
+
+  const nextCode = "GJH789";
+  await assertSucceeds(runTransaction(room.ownerDb, async (tx) => {
+    const nextCodeRef = doc(room.ownerDb, "room_codes", nextCode);
+    const [roomSnap, codeSnap] = await Promise.all([tx.get(roomRef), tx.get(nextCodeRef)]);
+    assert.equal(codeSnap.exists(), false);
+    tx.update(roomRef, { join_code: nextCode });
+    tx.set(nextCodeRef, { room_id: room.roomId, created_at: serverTimestamp() });
+    tx.delete(doc(room.ownerDb, "room_codes", room.code));
+  }));
+
+  const renamed = await assertSucceeds(getDoc(roomRef));
+  assert.equal(renamed.data().name, "Renamed Room");
+  assert.equal(renamed.data().join_code, nextCode);
+  assert.equal((await assertSucceeds(getDoc(doc(room.ownerDb, "room_codes", nextCode)))).exists(), true);
+  assert.equal((await assertSucceeds(getDoc(doc(room.ownerDb, "room_codes", room.code)))).exists(), false);
+});
+
+test("owner can mute a member and the muted member cannot send messages", async () => {
+  const room = await createPublicRoom({ roomId: "mute_room", code: "BCD678" });
+  const guestUid = "guest_mute";
+  const guestDb = env.authenticatedContext(guestUid).firestore();
+  await assertSucceeds(joinPublicRoom(guestDb, guestUid, room.roomId, room.code));
+
+  const memberRef = doc(room.ownerDb, "rooms", room.roomId, "members", guestUid);
+  await assertSucceeds(updateDoc(memberRef, { muted: true }));
+
+  const blockedMessage = doc(collection(guestDb, "rooms", room.roomId, "messages"));
+  await assertFails(setDoc(blockedMessage, {
+    message_id: blockedMessage.id,
+    sender_id: guestUid,
+    sender_name: "Guest",
+    text: "Muted message",
+    sent_at: serverTimestamp()
+  }));
+
+  await assertSucceeds(updateDoc(memberRef, { muted: false }));
+  const allowedMessage = doc(collection(guestDb, "rooms", room.roomId, "messages"));
+  await assertSucceeds(setDoc(allowedMessage, {
+    message_id: allowedMessage.id,
+    sender_id: guestUid,
+    sender_name: "Guest",
+    text: "Unmuted message",
+    sent_at: serverTimestamp()
+  }));
+});
+
+test("owner can ban a member; the user cannot rejoin until unbanned", async () => {
+  const room = await createPublicRoom({ roomId: "ban_room", code: "CDE789" });
+  const guestUid = "guest_ban";
+  const guestDb = env.authenticatedContext(guestUid).firestore();
+  await assertSucceeds(joinPublicRoom(guestDb, guestUid, room.roomId, room.code));
+
+  const roomRef = doc(room.ownerDb, "rooms", room.roomId);
+  const memberRef = doc(room.ownerDb, "rooms", room.roomId, "members", guestUid);
+  const indexRef = doc(room.ownerDb, "users", guestUid, "room_memberships", room.roomId);
+  const banRef = doc(room.ownerDb, "rooms", room.roomId, "bans", guestUid);
+  await assertSucceeds(runTransaction(room.ownerDb, async (tx) => {
+    const [roomSnap, memberSnap, banSnap] = await Promise.all([tx.get(roomRef), tx.get(memberRef), tx.get(banRef)]);
+    assert.equal(roomSnap.exists(), true);
+    assert.equal(memberSnap.exists(), true);
+    assert.equal(banSnap.exists(), false);
+    tx.update(roomRef, { member_count: roomSnap.data().member_count - 1, last_removed_uid: guestUid });
+    tx.delete(memberRef);
+    tx.delete(indexRef);
+    tx.set(banRef, { uid: guestUid, reason: "Test ban", created_at: serverTimestamp() });
+  }));
+
+  const ownBan = await assertSucceeds(getDoc(doc(guestDb, "rooms", room.roomId, "bans", guestUid)));
+  assert.equal(ownBan.exists(), true);
+  await assertFails(joinPublicRoom(guestDb, guestUid, room.roomId, room.code));
+
+  await assertSucceeds(deleteDoc(banRef));
+  await assertSucceeds(joinPublicRoom(guestDb, guestUid, room.roomId, room.code));
+});
+
+test("owner can transfer ownership only to an existing room member", async () => {
+  const room = await createPublicRoom({ roomId: "transfer_room", code: "DEF789" });
+  const oldOwnerUid = "owner_transfer_room";
+  const newOwnerUid = "guest_transfer";
+  const guestDb = env.authenticatedContext(newOwnerUid).firestore();
+  await assertSucceeds(joinPublicRoom(guestDb, newOwnerUid, room.roomId, room.code));
+
+  const roomRef = doc(room.ownerDb, "rooms", room.roomId);
+  const oldMemberRef = doc(room.ownerDb, "rooms", room.roomId, "members", oldOwnerUid);
+  const newMemberRef = doc(room.ownerDb, "rooms", room.roomId, "members", newOwnerUid);
+  await assertSucceeds(runTransaction(room.ownerDb, async (tx) => {
+    const [roomSnap, oldMemberSnap, newMemberSnap] = await Promise.all([
+      tx.get(roomRef), tx.get(oldMemberRef), tx.get(newMemberRef)
+    ]);
+    assert.equal(roomSnap.data().owner_id, oldOwnerUid);
+    assert.equal(oldMemberSnap.exists(), true);
+    assert.equal(newMemberSnap.exists(), true);
+    tx.update(roomRef, { owner_id: newOwnerUid });
+    tx.update(oldMemberRef, { role: "member" });
+    tx.update(newMemberRef, { role: "owner" });
+  }));
+
+  const after = await assertSucceeds(getDoc(doc(guestDb, "rooms", room.roomId)));
+  assert.equal(after.data().owner_id, newOwnerUid);
+  await assertSucceeds(updateDoc(doc(guestDb, "rooms", room.roomId), { name: "New Owner Room" }));
+  await assertFails(updateDoc(roomRef, { name: "Old Owner Cannot Rename" }));
 });
