@@ -12,7 +12,9 @@ import {
   getDoc,
   getDocs,
   runTransaction,
-  serverTimestamp
+  serverTimestamp,
+  writeBatch,
+  setDoc
 } from "firebase/firestore";
 
 const rules = await readFile(new URL("../firestore.rules", import.meta.url), "utf8");
@@ -33,34 +35,34 @@ async function createPublicRoom({ roomId, code, maxMembers = 2 }) {
   const indexRef = doc(db, "users", "owner_" + roomId, "room_memberships", roomId);
   const expiry = Date.now() + 60 * 60 * 1000;
 
-  await assertSucceeds(runTransaction(db, async (tx) => {
-    tx.set(roomRef, {
-      room_id: roomId,
-      name: "Test Room",
-      owner_id: "owner_" + roomId,
-      visibility: "public",
-      max_members: maxMembers,
-      member_count: 1,
-      status: "open",
-      join_code: code,
-      expires_at: new Date(expiry),
-      created_at: serverTimestamp()
-    });
-    tx.set(codeRef, { room_id: roomId, created_at: serverTimestamp() });
-    tx.set(memberRef, {
-      uid: "owner_" + roomId,
-      role: "owner",
-      join_code: code,
-      joined_at: serverTimestamp()
-    });
-    tx.set(indexRef, {
-      room_id: roomId,
-      name: "Test Room",
-      join_code: code,
-      role: "owner",
-      joined_at: serverTimestamp()
-    });
-  }));
+  const batch = writeBatch(db);
+  batch.set(roomRef, {
+    room_id: roomId,
+    name: "Test Room",
+    owner_id: "owner_" + roomId,
+    visibility: "public",
+    max_members: maxMembers,
+    member_count: 1,
+    status: "open",
+    join_code: code,
+    expires_at: new Date(expiry),
+    created_at: serverTimestamp()
+  });
+  batch.set(codeRef, { room_id: roomId, created_at: serverTimestamp() });
+  batch.set(memberRef, {
+    uid: "owner_" + roomId,
+    role: "owner",
+    join_code: code,
+    joined_at: serverTimestamp()
+  });
+  batch.set(indexRef, {
+    room_id: roomId,
+    name: "Test Room",
+    join_code: code,
+    role: "owner",
+    joined_at: serverTimestamp()
+  });
+  await assertSucceeds(batch.commit());
   return { roomId, code, ownerDb: db };
 }
 
@@ -135,25 +137,21 @@ test("room members can send messages but nonmembers cannot", async () => {
   const outsider = env.authenticatedContext("outsider_messages").firestore();
 
   const messageRef = doc(collection(owner, "rooms", room.roomId, "messages"));
-  await assertSucceeds(runTransaction(owner, async (tx) => {
-    tx.set(messageRef, {
-      message_id: messageRef.id,
-      sender_id: "owner_messages_room",
-      sender_name: "Owner",
-      text: "Hello room",
-      sent_at: serverTimestamp()
-    });
+  await assertSucceeds(setDoc(messageRef, {
+    message_id: messageRef.id,
+    sender_id: "owner_messages_room",
+    sender_name: "Owner",
+    text: "Hello room",
+    sent_at: serverTimestamp()
   }));
 
   const outsiderRef = doc(collection(outsider, "rooms", room.roomId, "messages"));
-  await assertFails(runTransaction(outsider, async (tx) => {
-    tx.set(outsiderRef, {
-      message_id: outsiderRef.id,
-      sender_id: "outsider_messages",
-      sender_name: "Outsider",
-      text: "Should be denied",
-      sent_at: serverTimestamp()
-    });
+  await assertFails(setDoc(outsiderRef, {
+    message_id: outsiderRef.id,
+    sender_id: "outsider_messages",
+    sender_name: "Outsider",
+    text: "Should be denied",
+    sent_at: serverTimestamp()
   }));
 });
 
