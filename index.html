@@ -323,7 +323,7 @@ import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebase
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithCredential, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where, orderBy, startAt, startAfter, endAt, limit, onSnapshot, getDocs, serverTimestamp, arrayUnion, arrayRemove, runTransaction, writeBatch, Timestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import { normalizeRoomCode, validateRoomName, validateMemberLimit, generateRoomCode } from "./rooms-validation.mjs";
-import { validateMessageText, validateAttachmentFile, sanitizeAttachmentName, canEditMessage } from "./chat-validation.mjs";
+import { validateMessageText, validateAttachmentFile, sanitizeAttachmentName, canEditMessage, isSafeAttachmentUrl } from "./chat-validation.mjs";
 import { createOnboardingController } from "./onboarding.js";
 import { getPermissionStatus, requestPermission, showPermissionSettings, askForNotificationsOnce, requestCallMedia } from "./permissions.js";
 import { createCallsController } from "./calls.js";
@@ -607,7 +607,7 @@ async function search() {
   try {
     const col = collection(db, "profiles");
     const q = t.includes("@")
-      ? query(col, where("email_hash", "==", await sha(t)))
+      ? query(col, where("email_hash", "==", await sha(t)), limit(1))
       : query(col, orderBy("username_lower"), startAt(t), endAt(t + "\uf8ff"), limit(10));
     const found = (await getDocs(q)).docs.map((d) => d.data()).filter((p) => p.user_id !== me.uid);
     box.replaceChildren(...(found.length
@@ -1269,12 +1269,16 @@ function bubble(m) {
     body = h("i", {}, "This message was deleted");
   } else if (m.attachment_url) {
     const label = m.attachment_name || m.text || "Open attachment";
-    const link = h("a", { href: m.attachment_url, target: "_blank", rel: "noopener noreferrer" });
-    if ((m.attachment_type || "").startsWith("image/")) {
-      link.append(h("img", { class: "attachment-image", src: m.attachment_url, alt: label, loading: "lazy" }));
+    if (isSafeAttachmentUrl(m.attachment_url, m.attachment_path || "")) {
+      const link = h("a", { href: m.attachment_url, target: "_blank", rel: "noopener noreferrer" });
+      if ((m.attachment_type || "").startsWith("image/")) {
+        link.append(h("img", { class: "attachment-image", src: m.attachment_url, alt: label, loading: "lazy" }));
+      }
+      link.append(h("span", {}, "📎 " + label));
+      body = link;
+    } else {
+      body = h("span", {}, "Attachment unavailable");
     }
-    link.append(h("span", {}, "📎 " + label));
-    body = link;
   } else body = h("span", {}, m.text);
 
   const stamp = h("small", {}, clock(m.sent_at),
@@ -1613,9 +1617,11 @@ $("#blk").onclick = async () => {
 $("#rep").onclick = async () => {
   $("#menu").open = false;
   const reason = prompt("Why are you reporting this user?");
-  if (!reason) return;
+  if (reason == null) return;
+  const reportReason = reason.trim().slice(0, 500);
+  if (!reportReason) return toast("Please enter a reason for the report.");
   try {
-    await addDoc(collection(db, "reports"), { reporter_id: me.uid, reported_id: cur.p.user_id, chat_id: cur.chat_id, reason: reason.slice(0, 500), created_at: serverTimestamp() });
+    await addDoc(collection(db, "reports"), { reporter_id: me.uid, reported_id: cur.p.user_id, chat_id: cur.chat_id, reason: reportReason, created_at: serverTimestamp() });
     toast("Report sent.");
   } catch { toast("Report failed. Please try again."); }
 };
