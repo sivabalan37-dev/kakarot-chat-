@@ -29,7 +29,9 @@ test("notification onboarding prompt is shown only once per browser installation
 test("permission settings can read status without requesting access", () => {
   assert.match(source, /export async function getPermissionStatus/);
   assert.match(source, /export async function showPermissionSettings/);
-  const statusBlock = source.match(/async function status\\(name\\) \\{([\\s\\S]*?)\\n\\}/);\n  assert.ok(statusBlock, "status function must exist");\n  assert.doesNotMatch(statusBlock[1], /requestPermissions\\(/);
+  const statusBlock = source.match(/async function status\(name\) \{([\s\S]*?)\n\}/);
+  assert.ok(statusBlock, "status function must exist");
+  assert.doesNotMatch(statusBlock[1], /requestPermissions\(/);
 });
 
 test("denied permissions offer a route to device or browser settings", () => {
