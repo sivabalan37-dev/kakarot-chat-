@@ -113,6 +113,9 @@ export function createCallsController(options) {
 
   function finish(message) {
     const old = active;
+    if (old && old.docReady && !old.docCreated && typeof old.docReady.reject === "function") {
+      old.docReady.reject(new Error("Call ended before signaling began."));
+    }
     closePeer(old);
     if (old) void purgeSignaling(old);
     active = null;
@@ -275,6 +278,11 @@ export function createCallsController(options) {
       });
       a.docCreated = true;
       ready.resolve();
+      if (active !== a) {
+        await updateDoc(a.callRef, { status: "ended", ended_by: uid, ended_at: serverTimestamp() }).catch(() => {});
+        void purgeSignaling(a);
+        return null;
+      }
       a.stage = "ringing";
       emit("ringing", { message: "Calling " + (peer.username || "your contact") + "…" });
       watchCallDocument(a);
@@ -369,7 +377,7 @@ export function createCallsController(options) {
     const a = active;
     if (!a) return false;
     try {
-      if (a.callRef) {
+      if (a.callRef && a.docCreated) {
         await updateDoc(a.callRef, {
           status: "ended", ended_by: uid, ended_at: serverTimestamp()
         });
