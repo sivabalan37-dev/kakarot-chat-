@@ -281,7 +281,7 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
    All three imports must use the exact same version number - if you ever change it, change all three together. */
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithCredential, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where, orderBy, startAt, startAfter, endAt, limit, onSnapshot, getDocs, getDocs as readDocs, serverTimestamp, arrayUnion, arrayRemove, runTransaction, writeBatch, Timestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where, orderBy, startAt, startAfter, endAt, limit, onSnapshot, getDocs, serverTimestamp, arrayUnion, arrayRemove, runTransaction, writeBatch, Timestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import { normalizeRoomCode, validateRoomName, validateMemberLimit, generateRoomCode } from "./rooms-validation.mjs";
 import { validateMessageText, validateAttachmentFile, sanitizeAttachmentName, canEditMessage } from "./chat-validation.mjs";
 import { createOnboardingController } from "./onboarding.js";
@@ -1323,47 +1323,75 @@ fileInput.addEventListener("change", async () => {
   fileInput.value = "";
   const c = cur;
   if (!file || !c || c.blocked) return;
-  const blockedExt = /\.(exe|apk|bat|cmd|com|msi|mjs|js|html?|jar|sh|ps1|vbs|dmg)$/i;
-  if (blockedExt.test(file.name)) return toast("That file type is not allowed.");
-  if (file.size > 15 * 1024 * 1024) return toast("Files must be 15 MB or smaller.");
-  if (!file.size) return toast("This file is empty.");
+  const checked = validateAttachmentFile(file);
+  if (!checked.valid) return toast(checked.message);
+
   const button = $("#attachBtn");
   button.disabled = true;
+  let target = null;
+  let uploaded = false;
   try {
     const chatRef = doc(db, "chats", c.chat_id);
-    const now = serverTimestamp();
     if (!c.exists) {
-      await setDoc(chatRef, { chat_id: c.chat_id, participants: [me.uid, c.p.user_id].sort(), created_at: now, last_message_at: now, last_message_text: "Attachment" });
+      await setDoc(chatRef, {
+        chat_id: c.chat_id,
+        participants: [me.uid, c.p.user_id].sort(),
+        created_at: serverTimestamp()
+      });
       c.exists = true;
       listen(c);
     }
-    const safeName = file.name.replace(/[^\w.() -]/g, "_").slice(0, 100) || "file";
+
+    const safeName = checked.name;
     const objectPath = "chat_uploads/" + c.chat_id + "/" + me.uid + "/" + crypto.randomUUID() + "_" + safeName;
-    const target = storageRef(storage, objectPath);
+    target = storageRef(storage, objectPath);
     toast("Uploading " + safeName + "…");
-    await uploadBytes(target, file, { contentType: file.type || "application/octet-stream" });
+    await uploadBytes(target, file, { contentType: checked.type });
+    uploaded = true;
     const url = await getDownloadURL(target);
     const msgRef = doc(collection(db, "messages"));
     const label = "📎 " + safeName;
-    await setDoc(msgRef, {
-      message_id: msgRef.id, chat_id: c.chat_id, sender_id: me.uid, receiver_id: c.p.user_id,
-      text: label, attachment_url: url, attachment_name: safeName,
-      attachment_type: file.type || "application/octet-stream", attachment_size: file.size,
-      sent_at: now, delivered_at: null, read_at: null, deleted_for: []
+    const now = serverTimestamp();
+    const batch = writeBatch(db);
+    batch.set(msgRef, {
+      message_id: msgRef.id,
+      chat_id: c.chat_id,
+      sender_id: me.uid,
+      receiver_id: c.p.user_id,
+      text: label,
+      attachment_url: url,
+      attachment_path: objectPath,
+      attachment_name: safeName,
+      attachment_type: checked.type,
+      attachment_size: checked.size,
+      sent_at: now,
+      delivered_at: null,
+      read_at: null,
+      deleted_for: []
     });
-    await updateDoc(chatRef, { last_message_at: now, last_message_text: label.slice(0, 200) });
+    batch.update(chatRef, { last_message_at: now, last_message_text: label.slice(0, 200) });
+    await batch.commit();
     toast("Attachment sent.");
-  } catch (e) {
-    console.error("Attachment upload failed:", e);
-    toast("File upload failed. Check Firebase Storage is enabled and its rules are deployed.");
-  } finally { button.disabled = false; }
+  } catch (error) {
+    console.error("Attachment upload failed:", error);
+    if (uploaded && target) {
+      await deleteObject(target).catch((cleanupError) => console.warn("Could not clean up failed upload:", cleanupError));
+    }
+    toast(error && error.code === "permission-denied"
+      ? "Attachment blocked. Check whether either person has blocked the other and deploy the latest Firebase rules."
+      : "File upload failed. Check Firebase Storage is enabled and its rules are deployed.");
+  } finally {
+    button.disabled = !!(cur && cur.blocked);
+  }
 });
+
 
 $("#back").onclick = () => { closeChat(); show("home"); };
 
 function setBlocked(b) {
+  if (!cur) return;
   cur.blocked = b;
-  $("#text").disabled = $("#sendBtn").disabled = b;
+  $("#text").disabled = $("#sendBtn").disabled = $("#attachBtn").disabled = b;
   $("#text").placeholder = b ? "You blocked this user" : "Type a message";
   $("#blk").textContent = b ? "Unblock user" : "Block user";
 }
