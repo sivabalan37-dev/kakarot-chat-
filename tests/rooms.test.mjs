@@ -89,6 +89,17 @@ test("room UI exposes create, join, member management and room messaging", () =>
   assert.match(app, /leaveRoom/);
 });
 
+test("room owner tools include code rotation, ownership transfer, mute, ban and unban", () => {
+  for (const token of ["renameRoom", "regenerateRoomCode", "transferRoomOwnership", "setRoomMemberMuted", "banRoomMember", "unbanRoomMember"]) {
+    assert.match(app, new RegExp("function " + token));
+  }
+  assert.match(rules, /match \/bans\/{bannedUid}/);
+  assert.match(rules, /request\.resource\.data\.muted is bool/);
+  assert.match(rules, /request\.resource\.data\.role == "owner"/);
+  assert.match(rules, /!exists\(roomBanPath\(roomId, memberUid\)\)/);
+  assert.match(rules, /\.data\.muted != true/);
+});
+
 test("private-room password checks are not faked in the client", () => {
   assert.match(app, /trusted-server password verification/);
   assert.doesNotMatch(app, /password_hash\s*:/);
