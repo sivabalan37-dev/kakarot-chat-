@@ -133,6 +133,8 @@ jobs:
           node --check block-drop-game.mjs
           node --check paddle-rally-logic.mjs
           node --check paddle-rally-game.mjs
+          node --check breakout-logic.mjs
+          node --check breakout-game.mjs
           node --input-type=module --check < calls.js
           node --check calls-validation.mjs
           node --input-type=module --check < permissions.js
