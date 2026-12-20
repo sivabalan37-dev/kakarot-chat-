@@ -184,6 +184,33 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
 .memory-card.matched{background:#d8f5df;color:#175b32;border-color:#75c68b}
 .memory-actions{display:flex;justify-content:center;margin:14px}
 .memory-actions button{min-width:160px}
+
+/* Module 11.5 — 2048 */
+.game2048-content{min-height:0;flex:1;overflow:auto;padding:0 0 18px;overscroll-behavior:contain}
+.game2048-scorebar{display:flex;justify-content:center;gap:10px;margin:10px 0}
+.game2048-score{flex:1;max-width:170px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;text-align:center}
+.game2048-score strong{display:block;font-size:22px;color:var(--orange);font-variant-numeric:tabular-nums}
+.game2048-score small{font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+.game2048-status{text-align:center;min-height:42px;padding:10px 4px;color:#d5ddf5;font-weight:700}
+.game2048-board{width:min(100%,420px);aspect-ratio:1;margin:8px auto 14px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:7px;padding:8px;background:#a99b88;border:1px solid #d0c1ae;border-radius:14px;box-shadow:0 8px 24px #0005}
+.game2048-tile{min-width:0;display:grid;place-items:center;border-radius:9px;background:#d4c8b8;color:#493f36;font-size:clamp(19px,6vw,34px);font-weight:900;font-variant-numeric:tabular-nums;overflow:hidden}
+.game2048-tile.tile-empty{background:#c2b5a4}
+.game2048-tile.tile-value-2{background:#eee4da}.game2048-tile.tile-value-4{background:#ede0c8}
+.game2048-tile.tile-value-8{background:#f2b179;color:#fff}.game2048-tile.tile-value-16{background:#f59563;color:#fff}
+.game2048-tile.tile-value-32{background:#f67c5f;color:#fff}.game2048-tile.tile-value-64{background:#f65e3b;color:#fff}
+.game2048-tile.tile-value-128{background:#edcf72;color:#fff}.game2048-tile.tile-value-256{background:#edcc61;color:#fff}
+.game2048-tile.tile-value-512{background:#edc850;color:#fff}.game2048-tile.tile-value-1024{background:#edc53f;color:#fff}
+.game2048-tile.tile-value-2048,.game2048-tile.tile-value-4096{background:#edc22e;color:#fff;box-shadow:0 0 12px #ffdd66}
+.game2048-pad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,54px);gap:7px;justify-content:center;margin:10px auto}
+.game2048-pad button{padding:0;font-size:22px;font-weight:900;touch-action:manipulation;user-select:none}
+.game2048-pad [data-game2048-direction="up"]{grid-column:2;grid-row:1}
+.game2048-pad [data-game2048-direction="left"]{grid-column:1;grid-row:2}
+.game2048-pad [data-game2048-direction="down"]{grid-column:2;grid-row:2}
+.game2048-pad [data-game2048-direction="right"]{grid-column:3;grid-row:2}
+.game2048-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+.game2048-actions button{min-width:135px}
+.game2048-help{text-align:center;color:var(--mut);font-size:12px;line-height:1.45;margin:10px 4px}
+@media(max-width:360px){.game2048-board{gap:5px;padding:6px}.game2048-tile{border-radius:7px;font-size:clamp(17px,5.5vw,26px)}.game2048-pad{grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,50px)}}
 </style>
 </head>
 <body>
@@ -446,6 +473,30 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
   </div>
 </main>
 
+
+<main id="game2048Game" class="screen" hidden>
+  <header><button id="game2048Back" type="button" aria-label="Back to Game Library">←</button><b>2048</b><span></span></header>
+  <div class="game2048-content">
+    <div class="game2048-scorebar">
+      <div class="game2048-score"><small>Score</small><strong id="game2048Score">0</strong></div>
+      <div class="game2048-score"><small>Best</small><strong id="game2048Best">0</strong></div>
+    </div>
+    <p id="game2048Status" class="game2048-status" role="status" aria-live="polite">Combine matching tiles to make 2048.</p>
+    <div id="game2048Board" class="game2048-board" role="grid" aria-label="2048 game board"></div>
+    <div class="game2048-pad" aria-label="Move controls">
+      <button type="button" data-game2048-direction="up" aria-label="Move up">↑</button>
+      <button type="button" data-game2048-direction="left" aria-label="Move left">←</button>
+      <button type="button" data-game2048-direction="down" aria-label="Move down">↓</button>
+      <button type="button" data-game2048-direction="right" aria-label="Move right">→</button>
+    </div>
+    <div class="game2048-actions">
+      <button id="game2048Restart" class="pri" type="button">New game</button>
+      <button id="game2048Continue" type="button" hidden>Continue</button>
+    </div>
+    <p class="game2048-help">Use the arrow buttons or keyboard arrows / W A S D. Equal tiles merge when they meet.</p>
+  </div>
+</main>
+
 <dialog id="notificationDialog" class="call-dialog" aria-labelledby="notificationTitle">
   <h2 id="notificationTitle">Notifications</h2>
   <p id="notificationStatus" role="status" aria-live="polite">Your recent message alerts</p>
@@ -587,6 +638,7 @@ import { createSnakeGameController } from "./snake-game.mjs";
 import { createTicTacToeController } from "./tic-tac-toe-game.mjs";
 import { createConnectFourController } from "./connect-four-game.mjs";
 import { createMemoryMatchController } from "./memory-match-game.mjs";
+import { create2048Controller } from "./game-2048-game.mjs";
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
 
 window.__kc = 1; // tells the safety net above that the app script started (so Firebase was downloaded)
@@ -639,6 +691,7 @@ let snakeGameController = null;
 let ticTacToeController = null;
 let connectFourController = null;
 let memoryMatchController = null;
+let game2048Controller = null;
 const cache = {};
 
 /* ---------- Login ---------- */
@@ -701,6 +754,10 @@ async function onUser(u) {
   if (memoryMatchController) {
     memoryMatchController.destroy();
     memoryMatchController = null;
+  }
+  if (game2048Controller) {
+    game2048Controller.destroy();
+    game2048Controller = null;
   }
   unsubs.forEach((f) => f()); unsubs = []; clearInterval(beat); closeChat(); stopRoomSubscriptions();
   if (notificationUnsub) notificationUnsub(); notificationUnsub = null; notificationItems = [];
@@ -864,23 +921,26 @@ function selectGame(id) {
   $("#gameDetailTitle").textContent = game.title;
   $("#gameDetailMeta").textContent = game.genre + " · " + game.players;
   $("#gameDetailDescription").textContent = game.description;
-  const playable = ["snake", "tic-tac-toe", "connect-four", "memory-match"].includes(game.id);
+  const playable = ["snake", "tic-tac-toe", "connect-four", "memory-match", "2048"].includes(game.id);
   $("#gameDetailStatus").textContent = game.id === "snake"
     ? "Playable now! Use the arrow buttons or keyboard controls to guide the snake."
-     : game.id === "tic-tac-toe"
+    : game.id === "tic-tac-toe"
       ? "Playable now! Two players can take turns on this device."
       : game.id === "connect-four"
         ? "Playable now! Two players can drop discs on this device."
         : game.id === "memory-match"
           ? "Playable now! Flip cards and find all eight matching pairs."
-        : "Coming in an upcoming game module. This preview does not start a playable game yet.";
+          : game.id === "2048"
+            ? "Playable now! Slide numbered tiles, combine equal values, and reach 2048."
+            : "Coming in an upcoming game module. This preview does not start a playable game yet.";
   $("#gameDetail").hidden = false;
   $("#gamePlay").disabled = !playable;
   $("#gamePlay").textContent = game.id === "snake" ? "Play Snake"
     : game.id === "tic-tac-toe" ? "Play Tic-Tac-Toe"
       : game.id === "connect-four" ? "Play Connect Four"
         : game.id === "memory-match" ? "Play Memory Match"
-          : "Playable in a later module";
+          : game.id === "2048" ? "Play 2048"
+            : "Playable in a later module";
   renderGameCatalog();
 }
 
@@ -922,6 +982,11 @@ function playSelectedGame() {
     if (!memoryMatchController) memoryMatchController = createMemoryMatchController($("#memoryMatchGame"));
     show("memoryMatchGame");
     memoryMatchController.restart();
+  }
+  if (selectedGameId === "2048") {
+    if (!game2048Controller) game2048Controller = create2048Controller($("#game2048Game"));
+    show("game2048Game");
+    game2048Controller.start();
   }
 }
 
@@ -1031,6 +1096,13 @@ $("#memoryMatchBack").onclick = () => {
   if (memoryMatchController) {
     memoryMatchController.destroy();
     memoryMatchController = null;
+  }
+  show("games");
+};
+$("#game2048Back").onclick = () => {
+  if (game2048Controller) {
+    game2048Controller.destroy();
+    game2048Controller = null;
   }
   show("games");
 };
