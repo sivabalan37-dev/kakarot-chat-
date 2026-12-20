@@ -52,13 +52,14 @@ service cloud.firestore {
           && request.resource.data.room_id == roomId
           && request.resource.data.name is string
           && request.resource.data.join_code is string
+          && request.resource.data.joined_at == request.time
           && existsAfter(roomMemberPath(roomId, uid))
           && getAfter(roomMemberPath(roomId, uid)).data.uid == uid
           && getAfter(roomMemberPath(roomId, uid)).data.join_code == request.resource.data.join_code
+          && getAfter(roomMemberPath(roomId, uid)).data.role == request.resource.data.role
           && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.name == request.resource.data.name;
         allow update: if false;
-        allow delete: if mine(uid)
-          && !existsAfter(roomMemberPath(roomId, uid))
+        allow delete: if (mine(uid) && !existsAfter(roomMemberPath(roomId, uid)))
           || (signedIn()
             && get(/databases/$(database)/documents/rooms/$(roomId)).data.owner_id == request.auth.uid
             && !existsAfter(roomMemberPath(roomId, uid)));
@@ -237,12 +238,23 @@ service cloud.firestore {
             && existsAfter(roomIndexPath(request.auth.uid, roomId)))
           ||
           // Member leaves or owner removes a member.
-          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['member_count'])
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['member_count', 'last_removed_uid'])
             && request.resource.data.member_count == resource.data.member_count - 1
+            && request.resource.data.last_removed_uid == request.auth.uid
             && exists(roomMemberPath(roomId, request.auth.uid))
             && !existsAfter(roomMemberPath(roomId, request.auth.uid))
             && !existsAfter(roomIndexPath(request.auth.uid, roomId))
             && (resource.data.owner_id != request.auth.uid || resource.data.member_count == 1 || resource.data.status == "closed"))
+          ||
+          // Owner removal targets the member named in last_removed_uid, not the owner.
+          (request.auth.uid == resource.data.owner_id
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['member_count', 'last_removed_uid'])
+            && request.resource.data.member_count == resource.data.member_count - 1
+            && request.resource.data.last_removed_uid is string
+            && request.resource.data.last_removed_uid != resource.data.owner_id
+            && exists(roomMemberPath(roomId, request.resource.data.last_removed_uid))
+            && !existsAfter(roomMemberPath(roomId, request.resource.data.last_removed_uid))
+            && !existsAfter(roomIndexPath(request.resource.data.last_removed_uid, roomId)))
           ||
           // Owner may rename a room.
           (request.auth.uid == resource.data.owner_id
@@ -261,7 +273,8 @@ service cloud.firestore {
             && resource.data.member_count == 1
             && request.resource.data.member_count == 0
             && request.resource.data.status == "closed"
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['member_count', 'status'])
+            && request.resource.data.last_removed_uid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['member_count', 'status', 'last_removed_uid'])
             && exists(roomMemberPath(roomId, request.auth.uid))
             && !existsAfter(roomMemberPath(roomId, request.auth.uid))
             && !existsAfter(roomIndexPath(request.auth.uid, roomId)))
