@@ -265,6 +265,8 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
 .block-drop-actions button{flex:1;min-height:42px}
 .block-drop-help{text-align:center;color:var(--mut);font-size:12px;line-height:1.45;max-width:360px;margin:10px auto}
 
+
+.paddle-rally-content{width:100%;max-width:560px;margin:0 auto;padding:12px 0 24px;display:flex;flex-direction:column;gap:12px;overflow:auto}.paddle-rally-content>p{margin:0;color:var(--mut);text-align:center}.paddle-rally-score{display:flex;justify-content:space-around;font-size:13px;color:var(--mut)}.paddle-rally-score strong{display:block;text-align:center;font-size:25px;color:var(--tx)}.paddle-rally-arena{position:relative;width:100%;aspect-ratio:4/3;max-height:55vh;overflow:hidden;border:2px solid var(--line);border-radius:14px;background:radial-gradient(ellipse at center,#14234b,#080d20)}.paddle-rally-center{position:absolute;left:50%;top:0;height:100%;border-left:2px dashed #53618d;opacity:.7}.paddle-rally-paddle{position:absolute;width:10px;height:22%;border-radius:8px;background:var(--ki);transform:translateY(-50%);box-shadow:0 0 12px #3ec5ff66}.paddle-left{left:3%}.paddle-right{right:3%;background:var(--orange);box-shadow:0 0 12px #ff8c1a66}.paddle-rally-ball{position:absolute;width:13px;height:13px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);box-shadow:0 0 12px #fff9}.paddle-rally-controls{display:flex;justify-content:space-between;gap:10px}.paddle-rally-controls>div{display:flex;align-items:center;gap:8px}.paddle-rally-controls b{font-size:11px;color:var(--mut)}.paddle-rally-controls button{min-width:42px}.paddle-rally-actions{display:flex;justify-content:center;gap:10px}.paddle-rally-help{font-size:12px}
 </style>
 </head>
 <body>
@@ -618,6 +620,18 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
   </div>
 </main>
 
+<main id="paddleRallyGame" class="screen" hidden>
+  <header><button id="paddleRallyBack" type="button" aria-label="Back to Game Library">←</button><b>Paddle Rally</b><span></span></header>
+  <div class="paddle-rally-content">
+    <p id="paddleRallyStatus" role="status" aria-live="polite">First to 7 points wins. Left: W/S · Right: ↑/↓.</p>
+    <div class="paddle-rally-score"><span>LEFT <strong id="paddleRallyLeftScore">0</strong></span><span>RIGHT <strong id="paddleRallyRightScore">0</strong></span></div>
+    <div id="paddleRallyArena" class="paddle-rally-arena" role="img" aria-label="Two-player paddle ball game arena"><div class="paddle-rally-center"></div><div id="paddleRallyLeft" class="paddle-rally-paddle paddle-left"></div><div id="paddleRallyRight" class="paddle-rally-paddle paddle-right"></div><div id="paddleRallyBall" class="paddle-rally-ball"></div></div>
+    <div class="paddle-rally-controls"><div><b>LEFT PLAYER</b><button type="button" data-paddle-move="left:-1">↑</button><button type="button" data-paddle-move="left:1">↓</button></div><div><b>RIGHT PLAYER</b><button type="button" data-paddle-move="right:-1">↑</button><button type="button" data-paddle-move="right:1">↓</button></div></div>
+    <div class="paddle-rally-actions"><button id="paddleRallyPause" type="button">Pause</button><button id="paddleRallyRestart" class="pri" type="button">New match</button></div>
+    <p class="paddle-rally-help">Keyboard: Left player W/S · Right player ↑/↓ · P to pause. The game pauses when you leave the app.</p>
+  </div>
+</main>
+
 <dialog id="notificationDialog" class="call-dialog" aria-labelledby="notificationTitle">
   <h2 id="notificationTitle">Notifications</h2>
   <p id="notificationStatus" role="status" aria-live="polite">Your recent message alerts</p>
@@ -763,6 +777,7 @@ import { create2048Controller } from "./game-2048-game.mjs";
 import { createMineFinderController } from "./mine-finder-game.mjs";
 import { createSudokuController } from "./sudoku-game.mjs";
 import { createBlockDropController } from "./block-drop-game.mjs";
+import { createPaddleRallyController } from "./paddle-rally-game.mjs";
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
 
 window.__kc = 1; // tells the safety net above that the app script started (so Firebase was downloaded)
@@ -819,6 +834,8 @@ let game2048Controller = null;
 let mineFinderController = null;
 let sudokuController = null;
 let blockDropController = null;
+let paddleRallyController = null;
+let paddleRallyController = null;
 const cache = {};
 
 /* ---------- Login ---------- */
@@ -1145,6 +1162,11 @@ function playSelectedGame() {
     show("blockDropGame");
     blockDropController.start();
   }
+  if (selectedGameId === "pong") {
+    if (!paddleRallyController) paddleRallyController = createPaddleRallyController($("#paddleRallyGame"));
+    show("paddleRallyGame");
+    paddleRallyController.start();
+  }
 }
 
 const onboarding = createOnboardingController({
@@ -1277,6 +1299,7 @@ $("#sudokuBack").onclick = () => {
   }
   show("games");
 };
+$("#paddleRallyBack").onclick = () => { paddleRallyController?.destroy(); paddleRallyController = null; openGames(); };
 $("#blockDropBack").onclick = () => {
   if (blockDropController) {
     blockDropController.destroy();
