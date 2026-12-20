@@ -16,7 +16,7 @@ Profile → Settings & Permissions displays the current permission state for cam
 
 ## Android build configuration
 
-The GitHub Actions Android workflow installs Capacitor Camera and Push Notifications plugins, copies permissions.js into the web bundle, and adds android.permission.CAMERA, android.permission.RECORD_AUDIO, and android.permission.POST_NOTIFICATIONS. Runtime prompts remain just-in-time; manifest declarations alone do not grant access.
+The GitHub Actions Android workflow installs Capacitor Camera and Push Notifications plugins, explicitly imports them in `native-permissions-entry.js`, bundles them as `www/native-permissions.js`, and adds `android.permission.CAMERA`, `android.permission.RECORD_AUDIO`, and `android.permission.POST_NOTIFICATIONS`. The app loads this bridge only in the native wrapper. Runtime prompts remain just-in-time; manifest declarations alone do not grant access.
 
 ## Tests
 
@@ -43,3 +43,8 @@ GitHub Actions runs these checks on relevant changes. These tests verify source 
 - Camera and microphone are permission checks only; camera capture, voice notes, and WebRTC calling are later modules.
 - iOS is not built by the current repository workflow, so NSCameraUsageDescription and NSMicrophoneUsageDescription have not been added to an iOS target.
 - Web browser support depends on HTTPS and browser permission support.
+
+## Verification status (20 December 2026)
+
+- Onboarding and permission CI workflow passed: 15 tests passed, 0 failed.
+- Android workflow successfully installed Capacitor plugins, generated the native Android project, and bundled both native bridges. It then stopped at the strict Firebase configuration check because `GOOGLE_SERVICES_JSON_BASE64` contains a different Firebase project than the expected `kakarot-chat` project. APK generation and physical Android permission-prompt testing remain pending until the correct `google-services.json` is supplied.
