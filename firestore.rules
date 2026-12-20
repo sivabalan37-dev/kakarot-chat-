@@ -193,7 +193,8 @@ service cloud.firestore {
     }
 
     match /rooms/{roomId} {
-      allow get: if isRoomMember(roomId);
+      allow get: if isRoomMember(roomId)
+        || (signedIn() && resource.data.visibility == "public" && resource.data.status == "open");
       allow list: if false;
 
       allow create: if signedIn()
