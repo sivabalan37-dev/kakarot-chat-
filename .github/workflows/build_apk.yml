@@ -28,7 +28,7 @@ jobs:
         run: |
           npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor-firebase/authentication@7.5.0 @capacitor/push-notifications@7 @capacitor/camera@7 firebase@11.10.0 esbuild@0.25.0
 
-      - name: Prepare web files and bundle native authentication bridge
+      - name: Prepare web files and bundle native bridges
         run: |
           mkdir -p www
           cp index.html onboarding.js onboarding-validation.mjs permissions.js www/
@@ -37,6 +37,7 @@ jobs:
           window.KCFirebaseAuthentication = FirebaseAuthentication;
           EOF
           npx esbuild native-auth-entry.js --bundle --format=esm --platform=browser --outfile=www/native-auth.js
+          npx esbuild native-permissions-entry.js --bundle --format=esm --platform=browser --outfile=www/native-permissions.js
 
       - name: Create Android project
         run: |
