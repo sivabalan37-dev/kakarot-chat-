@@ -35,7 +35,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
       - name: Install Firestore emulator test dependencies
         run: npm install --no-save firebase-tools firebase@11.10.0 @firebase/rules-unit-testing@4.0.1
       - name: Check onboarding module syntax
