@@ -36,3 +36,8 @@ test("denied permissions offer a route to device or browser settings", () => {
   assert.match(source, /if \(result === "denied"\)/);
   assert.match(source, /Open your device or browser settings/);
 });
+
+test("permission requests are exposed through a named allow action", () => {
+  assert.match(source, /export async function requestPermission\(name\)/);
+  assert.match(source, /if \(!\(await explainPermission\(name\)\)\) return "not-now"/);
+});
