@@ -31,6 +31,13 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Set up Java for the Firestore emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install Firestore emulator test dependencies
+        run: npm install --no-save firebase-tools firebase@11.10.0 @firebase/rules-unit-testing
       - name: Check onboarding module syntax
         run: |
           node --input-type=module --check < onboarding.js
@@ -49,3 +56,5 @@ jobs:
           node --check /tmp/kakarot-inline.mjs
       - name: Run onboarding and permission tests
         run: node --test tests/onboarding-validation.test.mjs tests/permissions.test.mjs tests/terms.test.mjs tests/rooms.test.mjs
+      - name: Run Rooms Firestore emulator integration tests
+        run: npx firebase emulators:exec --only firestore --project demo-kakarot-chat "node --test tests/rooms-emulator.test.mjs"
