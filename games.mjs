@@ -9,7 +9,7 @@ const games = [
   { id: "block-drop", title: "Block Drop", icon: "🧱", genre: "Arcade", players: "1 player", modes: ["solo"], description: "Arrange falling shapes to complete lines and keep the board clear.", tags: ["classic", "arcade", "blocks"], playable: true },
   { id: "pong", title: "Paddle Rally", icon: "🏓", genre: "Arcade", players: "2 players", modes: ["multiplayer"], description: "Control a paddle, return the ball, and score past the other side.", tags: ["classic", "arcade", "reflex"], playable: true },
   { id: "breakout", title: "Brick Breaker", icon: "🧩", genre: "Arcade", players: "1 player", modes: ["solo"], description: "Bounce the ball off your paddle to clear rows of colourful bricks.", tags: ["classic", "arcade", "reflex"], playable: true },
-  { id: "checkers", title: "Checkers", icon: "⚫", genre: "Board", players: "2 players", modes: ["multiplayer"], description: "Move diagonally, plan captures, and promote pieces across the board.", tags: ["classic", "board", "strategy"] },
+  { id: "checkers", title: "Checkers", icon: "⚫", genre: "Board", players: "2 players", modes: ["multiplayer"], description: "Move diagonally, plan captures, and promote pieces across the board.", tags: ["classic", "board", "strategy"], playable: true },
   { id: "chess", title: "Chess", icon: "♟️", genre: "Board", players: "2 players", modes: ["multiplayer"], description: "Use the six piece types to protect your king and checkmate your opponent.", tags: ["classic", "board", "strategy"] },
   { id: "solitaire", title: "Solitaire", icon: "🃏", genre: "Cards", players: "1 player", modes: ["solo"], description: "Sort the cards into foundation piles using classic single-player rules.", tags: ["classic", "cards", "patience"] }
 ];
