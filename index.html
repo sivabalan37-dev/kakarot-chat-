@@ -267,6 +267,13 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
 
 
 .paddle-rally-content{width:100%;max-width:560px;margin:0 auto;padding:12px 0 24px;display:flex;flex-direction:column;gap:12px;overflow:auto}.paddle-rally-content>p{margin:0;color:var(--mut);text-align:center}.paddle-rally-score{display:flex;justify-content:space-around;font-size:13px;color:var(--mut)}.paddle-rally-score strong{display:block;text-align:center;font-size:25px;color:var(--tx)}.paddle-rally-arena{position:relative;width:100%;aspect-ratio:4/3;max-height:55vh;overflow:hidden;border:2px solid var(--line);border-radius:14px;background:radial-gradient(ellipse at center,#14234b,#080d20)}.paddle-rally-center{position:absolute;left:50%;top:0;height:100%;border-left:2px dashed #53618d;opacity:.7}.paddle-rally-paddle{position:absolute;width:10px;height:22%;border-radius:8px;background:var(--ki);transform:translateY(-50%);box-shadow:0 0 12px #3ec5ff66}.paddle-left{left:3%}.paddle-right{right:3%;background:var(--orange);box-shadow:0 0 12px #ff8c1a66}.paddle-rally-ball{position:absolute;width:13px;height:13px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);box-shadow:0 0 12px #fff9}.paddle-rally-controls{display:flex;justify-content:space-between;gap:10px}.paddle-rally-controls>div{display:flex;align-items:center;gap:8px}.paddle-rally-controls b{font-size:11px;color:var(--mut)}.paddle-rally-controls button{min-width:42px}.paddle-rally-actions{display:flex;justify-content:center;gap:10px}.paddle-rally-help{font-size:12px}
+
+.breakout-content{width:100%;max-width:560px;margin:0 auto;padding:10px 0 22px;display:flex;flex-direction:column;gap:10px;overflow:auto}
+.breakout-stats{display:flex;justify-content:space-around;gap:8px}.breakout-stat{min-width:72px;padding:7px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--mut);font-size:11px;text-align:center}.breakout-stat strong{display:block;color:var(--tx);font-size:20px}
+.breakout-status{margin:0;text-align:center;color:var(--mut);font-size:13px}.breakout-arena{position:relative;width:min(100%,440px);margin:0 auto;aspect-ratio:5/6;max-height:56vh;overflow:hidden;touch-action:pan-y;border:2px solid var(--line);border-radius:14px;background:radial-gradient(ellipse at center,#14234b,#070b1a)}
+.breakout-brick-layer{position:absolute;inset:0}.breakout-brick{position:absolute;width:8.1%;height:4.3%;border-radius:3px;box-shadow:inset 0 1px 2px #ffffff66,0 2px 3px #0007}.breakout-row-0{background:#ff8c1a}.breakout-row-1{background:#ffd34e}.breakout-row-2{background:#3ec5ff}.breakout-row-3{background:#55d68b}.breakout-row-4{background:#b58cff}
+.breakout-paddle{position:absolute;bottom:7%;height:2.5%;width:22%;border-radius:999px;background:var(--ki);box-shadow:0 0 12px #3ec5ff99}.breakout-ball{position:absolute;width:2.4%;aspect-ratio:1;border-radius:50%;background:#fff;transform:translate(-50%,-50%);box-shadow:0 0 12px #ffffffaa}
+.breakout-controls,.breakout-actions{display:flex;justify-content:center;gap:12px}.breakout-controls button{min-width:76px;font-size:21px}.breakout-actions button{min-width:110px}.breakout-help{margin:0;color:var(--mut);font-size:12px;text-align:center}
 </style>
 </head>
 <body>
@@ -632,6 +639,32 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
   </div>
 </main>
 
+<main id="breakoutGame" class="screen" hidden>
+  <header><button id="breakoutBack" type="button" aria-label="Back to Game Library">←</button><b>Brick Breaker</b><span></span></header>
+  <div class="breakout-content">
+    <div class="breakout-stats">
+      <div class="breakout-stat">SCORE<strong id="breakoutScore">0</strong></div>
+      <div class="breakout-stat">LIVES<strong id="breakoutLives">3</strong></div>
+      <div class="breakout-stat">LEVEL<strong id="breakoutLevel">1</strong></div>
+    </div>
+    <p id="breakoutStatus" class="breakout-status" role="status" aria-live="polite">Move the paddle to keep the ball in play. Clear every brick to advance.</p>
+    <div id="breakoutArena" class="breakout-arena" role="application" aria-label="Brick Breaker game. Use arrow keys, A and D, or touch controls to move the paddle.">
+      <div id="breakoutBrickLayer" class="breakout-brick-layer"></div>
+      <div id="breakoutPaddle" class="breakout-paddle"></div>
+      <div id="breakoutBall" class="breakout-ball"></div>
+    </div>
+    <div class="breakout-controls">
+      <button type="button" data-breakout-action="left" aria-label="Move paddle left">←</button>
+      <button type="button" data-breakout-action="right" aria-label="Move paddle right">→</button>
+    </div>
+    <div class="breakout-actions">
+      <button id="breakoutPause" type="button" data-breakout-action="pause">Pause</button>
+      <button id="breakoutRestart" type="button" class="pri" data-breakout-action="restart">New game</button>
+    </div>
+    <p class="breakout-help">Keyboard: ← / A move left, → / D move right, P pause. You can also drag or tap inside the arena to position the paddle. The game pauses when you leave the app.</p>
+  </div>
+</main>
+
 <dialog id="notificationDialog" class="call-dialog" aria-labelledby="notificationTitle">
   <h2 id="notificationTitle">Notifications</h2>
   <p id="notificationStatus" role="status" aria-live="polite">Your recent message alerts</p>
@@ -778,6 +811,7 @@ import { createMineFinderController } from "./mine-finder-game.mjs";
 import { createSudokuController } from "./sudoku-game.mjs";
 import { createBlockDropController } from "./block-drop-game.mjs";
 import { createPaddleRallyController } from "./paddle-rally-game.mjs";
+import { createBreakoutController } from "./breakout-game.mjs";
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
 
 window.__kc = 1; // tells the safety net above that the app script started (so Firebase was downloaded)
@@ -835,6 +869,7 @@ let mineFinderController = null;
 let sudokuController = null;
 let blockDropController = null;
 let paddleRallyController = null;
+let breakoutController = null;
 const cache = {};
 
 /* ---------- Login ---------- */
@@ -1169,6 +1204,11 @@ function playSelectedGame() {
     show("paddleRallyGame");
     paddleRallyController.start();
   }
+  if (selectedGameId === "breakout") {
+    if (!breakoutController) breakoutController = createBreakoutController($("#breakoutGame"));
+    show("breakoutGame");
+    breakoutController.start();
+  }
 }
 
 const onboarding = createOnboardingController({
@@ -1302,6 +1342,7 @@ $("#sudokuBack").onclick = () => {
   show("games");
 };
 $("#paddleRallyBack").onclick = () => { paddleRallyController?.destroy(); paddleRallyController = null; openGames(); };
+$("#breakoutBack").onclick = () => { breakoutController?.destroy(); breakoutController = null; openGames(); };
 $("#blockDropBack").onclick = () => {
   if (blockDropController) {
     blockDropController.destroy();
