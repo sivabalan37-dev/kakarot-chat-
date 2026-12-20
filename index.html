@@ -797,6 +797,123 @@ async function openRoom(roomId) {
     toast(error && error.code === "permission-denied" ? "Room access was denied by Firestore rules." : "Could not open this room.");
   }
 }
+async function renameRoom() {
+  const roomId = activeRoomId;
+  if (!roomId) return;
+  const entered = prompt("Enter the new room name:", $("#roomTitle").textContent);
+  if (entered === null) return;
+  const checked = validateRoomName(entered);
+  if (!checked.valid) return toast(checked.message);
+  try {
+    await updateDoc(doc(db, "rooms", roomId), { name: checked.value });
+    toast("Room renamed.");
+  } catch (error) {
+    toast(error && error.code === "permission-denied" ? "Only the room owner can rename this room." : "Could not rename room.");
+  }
+}
+
+async function regenerateRoomCode() {
+  const roomId = activeRoomId;
+  if (!roomId || !confirm("Replace the current invite code? The old code will stop working.")) return;
+  try {
+    let updatedCode = "";
+    for (let attempt = 0; attempt < 12 && !updatedCode; attempt++) {
+      const nextCode = generateRoomCode();
+      const result = await runTransaction(db, async (tx) => {
+        const roomRef = doc(db, "rooms", roomId);
+        const nextCodeRef = doc(db, "room_codes", nextCode);
+        const [roomSnap, codeSnap] = await Promise.all([tx.get(roomRef), tx.get(nextCodeRef)]);
+        if (!roomSnap.exists() || roomSnap.data().owner_id !== me.uid) throw new Error("Only the room owner can regenerate the code.");
+        if (roomSnap.data().status !== "open") throw new Error("This room is closed.");
+        if (codeSnap.exists()) return false;
+        const oldCode = roomSnap.data().join_code;
+        tx.update(roomRef, { join_code: nextCode });
+        tx.set(nextCodeRef, { room_id: roomId, created_at: serverTimestamp() });
+        tx.delete(doc(db, "room_codes", oldCode));
+        return true;
+      });
+      if (result) updatedCode = nextCode;
+    }
+    if (!updatedCode) throw new Error("Could not generate a fresh invite code. Try again.");
+    $("#roomCodeLabel").textContent = updatedCode;
+    toast("New invite code: " + updatedCode);
+  } catch (error) {
+    console.error("Room code rotation failed:", error);
+    toast(error.message || "Could not regenerate the room code.");
+  }
+}
+
+async function setRoomMemberMuted(roomId, uid, muted) {
+  try {
+    await updateDoc(doc(db, "rooms", roomId, "members", uid), { muted: !!muted });
+    toast(muted ? "Member muted." : "Member unmuted.");
+  } catch (error) {
+    toast(error && error.code === "permission-denied" ? "Only the room owner can change mute status." : "Could not update mute status.");
+  }
+}
+
+async function banRoomMember(roomId, uid) {
+  if (!confirm("Ban this member? They will be removed and cannot rejoin this room until unbanned.")) return;
+  const reason = (prompt("Optional reason for the ban (200 characters maximum):", "Removed by room owner") || "Removed by room owner").trim().slice(0, 200);
+  try {
+    await runTransaction(db, async (tx) => {
+      const roomRef = doc(db, "rooms", roomId);
+      const memberRef = doc(db, "rooms", roomId, "members", uid);
+      const indexRef = doc(db, "users", uid, "room_memberships", roomId);
+      const banRef = doc(db, "rooms", roomId, "bans", uid);
+      const [roomSnap, memberSnap, banSnap] = await Promise.all([tx.get(roomRef), tx.get(memberRef), tx.get(banRef)]);
+      if (!roomSnap.exists() || roomSnap.data().owner_id !== me.uid) throw new Error("Only the room owner can ban members.");
+      if (!memberSnap.exists()) throw new Error("This user is no longer a room member.");
+      if (banSnap.exists()) throw new Error("This user is already banned.");
+      if (uid === me.uid) throw new Error("The room owner cannot ban themselves.");
+      tx.update(roomRef, { member_count: roomSnap.data().member_count - 1, last_removed_uid: uid });
+      tx.delete(memberRef);
+      tx.delete(indexRef);
+      tx.set(banRef, { uid, reason, created_at: serverTimestamp() });
+    });
+    toast("Member banned and removed.");
+  } catch (error) {
+    console.error("Room ban failed:", error);
+    toast(error.message || "Could not ban this member.");
+  }
+}
+
+async function unbanRoomMember(roomId, uid) {
+  if (!confirm("Allow this user to join the room again?")) return;
+  try {
+    await deleteDoc(doc(db, "rooms", roomId, "bans", uid));
+    toast("User unbanned. They can join again with the current room code.");
+  } catch (error) {
+    toast(error && error.code === "permission-denied" ? "Only the room owner can unban users." : "Could not unban this user.");
+  }
+}
+
+async function transferRoomOwnership(roomId, newOwnerUid) {
+  if (!confirm("Transfer room ownership to this member? You will become a regular member.")) return;
+  try {
+    await runTransaction(db, async (tx) => {
+      const roomRef = doc(db, "rooms", roomId);
+      const oldOwnerRef = doc(db, "rooms", roomId, "members", me.uid);
+      const newOwnerRef = doc(db, "rooms", roomId, "members", newOwnerUid);
+      const [roomSnap, oldOwnerSnap, newOwnerSnap] = await Promise.all([
+        tx.get(roomRef), tx.get(oldOwnerRef), tx.get(newOwnerRef)
+      ]);
+      if (!roomSnap.exists() || roomSnap.data().owner_id !== me.uid || !oldOwnerSnap.exists() || !newOwnerSnap.exists()) {
+        throw new Error("Only the current owner can transfer ownership to an existing member.");
+      }
+      if (roomSnap.data().status !== "open") throw new Error("Close or reopen the room before transferring ownership.");
+      tx.update(roomRef, { owner_id: newOwnerUid });
+      tx.update(oldOwnerRef, { role: "member" });
+      tx.update(newOwnerRef, { role: "owner" });
+    });
+    toast("Room ownership transferred.");
+    openRoom(roomId);
+  } catch (error) {
+    console.error("Ownership transfer failed:", error);
+    toast(error.message || "Could not transfer room ownership.");
+  }
+}
+
 async function removeRoomMember(roomId, uid) {
   if (!confirm("Remove this member from the room?")) return;
   try {
