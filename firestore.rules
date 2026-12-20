@@ -433,6 +433,17 @@ service cloud.firestore {
               .hasOnly(['status', 'ended_at', 'ended_by'])
           )
           ||
+          // After a call ends, either participant may erase the SDP descriptions.
+          (
+            request.auth.uid in [resource.data.caller_id, resource.data.callee_id]
+            && resource.data.status in ['ended', 'declined']
+            && request.resource.data.status == resource.data.status
+            && request.resource.data.offer_sdp == ''
+            && request.resource.data.answer_sdp == ''
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['offer_sdp', 'answer_sdp'])
+          )
+          ||
           // Either participant may end a ringing or accepted call.
           (
             request.auth.uid in [resource.data.caller_id, resource.data.callee_id]
@@ -453,15 +464,21 @@ service cloud.firestore {
         allow get, list: if isCallParticipant(callId);
         allow create: if isCallParticipant(callId)
           && get(callPath(callId)).data.caller_id == request.auth.uid
+          && get(callPath(callId)).data.status in ['ringing', 'accepted']
           && validCallCandidate();
-        allow update, delete: if false;
+        allow update: if false;
+        allow delete: if isCallParticipant(callId)
+          && get(callPath(callId)).data.status in ['ended', 'declined'];
       }
       match /answerCandidates/{candidateId} {
         allow get, list: if isCallParticipant(callId);
         allow create: if isCallParticipant(callId)
           && get(callPath(callId)).data.callee_id == request.auth.uid
+          && get(callPath(callId)).data.status in ['ringing', 'accepted']
           && validCallCandidate();
-        allow update, delete: if false;
+        allow update: if false;
+        allow delete: if isCallParticipant(callId)
+          && get(callPath(callId)).data.status in ['ended', 'declined'];
       }
     }
 
