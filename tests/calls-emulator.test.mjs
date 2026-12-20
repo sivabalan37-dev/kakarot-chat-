@@ -5,7 +5,7 @@ import {
   initializeTestEnvironment, assertSucceeds, assertFails
 } from "@firebase/rules-unit-testing";
 import {
-  collection, doc, getDoc, getDocs, query, where, setDoc, updateDoc, serverTimestamp
+  collection, doc, getDoc, getDocs, query, where, setDoc, updateDoc, deleteDoc, serverTimestamp
 } from "firebase/firestore";
 
 const rules = await readFile(new URL("../firestore.rules", import.meta.url), "utf8");
@@ -79,13 +79,13 @@ test("only the callee can accept and write answer ICE while caller writes offer 
     status: "accepted", answer_sdp: "v=0\\r\\nanswer", answered_at: serverTimestamp()
   }));
 
-  const offerCandidate = {
+  const candidate = {
     candidate: "candidate:1", sdp_mid: "0", sdp_m_line_index: 0, created_at: serverTimestamp()
   };
-  await assertSucceeds(setDoc(doc(caller, "calls", callRef.id, "offerCandidates", "offer1"), offerCandidate));
-  await assertFails(setDoc(doc(callee, "calls", callRef.id, "offerCandidates", "offer2"), offerCandidate));
-  await assertSucceeds(setDoc(doc(callee, "calls", callRef.id, "answerCandidates", "answer1"), offerCandidate));
-  await assertFails(setDoc(doc(caller, "calls", callRef.id, "answerCandidates", "answer2"), offerCandidate));
+  await assertSucceeds(setDoc(doc(caller, "calls", callRef.id, "offerCandidates", "offer1"), candidate));
+  await assertFails(setDoc(doc(callee, "calls", callRef.id, "offerCandidates", "offer2"), candidate));
+  await assertSucceeds(setDoc(doc(callee, "calls", callRef.id, "answerCandidates", "answer1"), candidate));
+  await assertFails(setDoc(doc(caller, "calls", callRef.id, "answerCandidates", "answer2"), candidate));
   await assertFails(getDoc(doc(outsider, "calls", callRef.id, "offerCandidates", "offer1")));
 });
 
@@ -109,18 +109,19 @@ test("only the callee can decline a ringing call and either participant can end 
   }));
 });
 
-test("a user cannot start a call when either participant has blocked the other", async () => {
+test("calls are denied when either participant has blocked the other", async () => {
   const chatId = await seedChat("caller_four", "callee_four");
   const caller = env.authenticatedContext("caller_four").firestore();
   const callee = env.authenticatedContext("callee_four").firestore();
-  await assertSucceeds(setDoc(doc(caller, "users", "caller_four", "blocked", "callee_four"), {
+  const blockCaller = doc(caller, "users", "caller_four", "blocked", "callee_four");
+  await assertSucceeds(setDoc(blockCaller, { blocked_at: serverTimestamp() }));
+  const firstCall = doc(collection(caller, "calls"));
+  await assertFails(setDoc(firstCall, callData(firstCall.id, "caller_four", "callee_four", chatId)));
+
+  await assertSucceeds(deleteDoc(blockCaller));
+  await assertSucceeds(setDoc(doc(callee, "users", "callee_four", "blocked", "caller_four"), {
     blocked_at: serverTimestamp()
   }));
-  const callRef = doc(collection(caller, "calls"));
-  await assertFails(setDoc(callRef, callData(callRef.id, "caller_four", "callee_four", chatId)));
-  // The reciprocal direction is denied as well.
-  await assertSucceeds(setDoc(doc(caller, "users", "caller_four", "blocked", "callee_four"), {
-    blocked_at: serverTimestamp()
-  }));
-  await assertFails(getDocs(query(collection(callee, "calls"), where("callee_id", "==", "callee_four"))));
+  const secondCall = doc(collection(caller, "calls"));
+  await assertFails(setDoc(secondCall, callData(secondCall.id, "caller_four", "callee_four", chatId)));
 });
