@@ -150,6 +150,26 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
 .ttt-actions button{flex:1;max-width:190px}
 .ttt-help{text-align:center;color:var(--mut);font-size:12px;line-height:1.45;margin:12px 4px}
 @media(max-width:360px){.ttt-board{gap:6px}.ttt-cell{border-radius:10px}}
+
+/* Module 11.3 — Connect Four */
+.c4-content{min-height:0;flex:1;overflow:auto;padding:0 0 18px;overscroll-behavior:contain}
+.c4-scorebar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.c4-score{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 5px;text-align:center}
+.c4-score strong{display:block;font-size:22px;color:var(--orange);font-variant-numeric:tabular-nums}
+.c4-score small{font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+.c4-status{text-align:center;min-height:42px;padding:10px 4px;color:#d5ddf5;font-weight:700}
+.c4-drops,.c4-board{width:min(100%,440px);margin:0 auto;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.c4-drops{margin:4px auto 8px}
+.c4-drops button{padding:7px 0;font-weight:800;touch-action:manipulation}
+.c4-board{background:#164b9b;border:2px solid #3978d2;border-radius:13px;padding:7px;box-shadow:0 8px 24px #0005}
+.c4-slot{aspect-ratio:1;border-radius:50%;background:#071126;border:2px solid #0b1b3b;min-width:0}
+.c4-slot.red{background:#ed4b4b;border-color:#ff9a9a;box-shadow:inset 0 2px 5px #0005}
+.c4-slot.yellow{background:#ffd34d;border-color:#fff0a1;box-shadow:inset 0 2px 5px #0005}
+.c4-slot.winning{outline:3px solid #fff;outline-offset:-3px}
+.c4-actions{display:flex;gap:8px;justify-content:center;margin-top:14px}
+.c4-actions button{flex:1;max-width:190px}
+.c4-help{text-align:center;color:var(--mut);font-size:12px;line-height:1.45;margin:12px 4px}
+@media(max-width:360px){.c4-drops,.c4-board{gap:3px}.c4-board{padding:5px}.c4-drops button{font-size:13px;padding:6px 0}}
 </style>
 </head>
 <body>
@@ -327,6 +347,77 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
   </div>
 </main>
 
+
+<main id="connectFourGame" class="screen" hidden>
+  <header><button id="connectFourBack" type="button" aria-label="Back to Game Library">←</button><b>Connect Four</b><span></span></header>
+  <div class="c4-content">
+    <div class="c4-scorebar" aria-label="Match score">
+      <div class="c4-score"><small>Red</small><strong id="connectFourRedScore">0</strong></div>
+      <div class="c4-score"><small>Draws</small><strong id="connectFourDrawScore">0</strong></div>
+      <div class="c4-score"><small>Yellow</small><strong id="connectFourYellowScore">0</strong></div>
+    </div>
+    <p id="connectFourStatus" class="c4-status" role="status" aria-live="polite">Red's turn</p>
+    <div class="c4-drops" role="group" aria-label="Drop a disc into a column">
+      <button type="button" data-drop-column="0" aria-label="Drop in column 1">↓</button>
+      <button type="button" data-drop-column="1" aria-label="Drop in column 2">↓</button>
+      <button type="button" data-drop-column="2" aria-label="Drop in column 3">↓</button>
+      <button type="button" data-drop-column="3" aria-label="Drop in column 4">↓</button>
+      <button type="button" data-drop-column="4" aria-label="Drop in column 5">↓</button>
+      <button type="button" data-drop-column="5" aria-label="Drop in column 6">↓</button>
+      <button type="button" data-drop-column="6" aria-label="Drop in column 7">↓</button>
+    </div>
+    <div class="c4-board" role="group" aria-label="Connect Four board">
+      <span class="c4-slot" data-slot="0" aria-label="Row 1, column 1: empty"></span>
+      <span class="c4-slot" data-slot="1" aria-label="Row 1, column 2: empty"></span>
+      <span class="c4-slot" data-slot="2" aria-label="Row 1, column 3: empty"></span>
+      <span class="c4-slot" data-slot="3" aria-label="Row 1, column 4: empty"></span>
+      <span class="c4-slot" data-slot="4" aria-label="Row 1, column 5: empty"></span>
+      <span class="c4-slot" data-slot="5" aria-label="Row 1, column 6: empty"></span>
+      <span class="c4-slot" data-slot="6" aria-label="Row 1, column 7: empty"></span>
+      <span class="c4-slot" data-slot="7" aria-label="Row 2, column 1: empty"></span>
+      <span class="c4-slot" data-slot="8" aria-label="Row 2, column 2: empty"></span>
+      <span class="c4-slot" data-slot="9" aria-label="Row 2, column 3: empty"></span>
+      <span class="c4-slot" data-slot="10" aria-label="Row 2, column 4: empty"></span>
+      <span class="c4-slot" data-slot="11" aria-label="Row 2, column 5: empty"></span>
+      <span class="c4-slot" data-slot="12" aria-label="Row 2, column 6: empty"></span>
+      <span class="c4-slot" data-slot="13" aria-label="Row 2, column 7: empty"></span>
+      <span class="c4-slot" data-slot="14" aria-label="Row 3, column 1: empty"></span>
+      <span class="c4-slot" data-slot="15" aria-label="Row 3, column 2: empty"></span>
+      <span class="c4-slot" data-slot="16" aria-label="Row 3, column 3: empty"></span>
+      <span class="c4-slot" data-slot="17" aria-label="Row 3, column 4: empty"></span>
+      <span class="c4-slot" data-slot="18" aria-label="Row 3, column 5: empty"></span>
+      <span class="c4-slot" data-slot="19" aria-label="Row 3, column 6: empty"></span>
+      <span class="c4-slot" data-slot="20" aria-label="Row 3, column 7: empty"></span>
+      <span class="c4-slot" data-slot="21" aria-label="Row 4, column 1: empty"></span>
+      <span class="c4-slot" data-slot="22" aria-label="Row 4, column 2: empty"></span>
+      <span class="c4-slot" data-slot="23" aria-label="Row 4, column 3: empty"></span>
+      <span class="c4-slot" data-slot="24" aria-label="Row 4, column 4: empty"></span>
+      <span class="c4-slot" data-slot="25" aria-label="Row 4, column 5: empty"></span>
+      <span class="c4-slot" data-slot="26" aria-label="Row 4, column 6: empty"></span>
+      <span class="c4-slot" data-slot="27" aria-label="Row 4, column 7: empty"></span>
+      <span class="c4-slot" data-slot="28" aria-label="Row 5, column 1: empty"></span>
+      <span class="c4-slot" data-slot="29" aria-label="Row 5, column 2: empty"></span>
+      <span class="c4-slot" data-slot="30" aria-label="Row 5, column 3: empty"></span>
+      <span class="c4-slot" data-slot="31" aria-label="Row 5, column 4: empty"></span>
+      <span class="c4-slot" data-slot="32" aria-label="Row 5, column 5: empty"></span>
+      <span class="c4-slot" data-slot="33" aria-label="Row 5, column 6: empty"></span>
+      <span class="c4-slot" data-slot="34" aria-label="Row 5, column 7: empty"></span>
+      <span class="c4-slot" data-slot="35" aria-label="Row 6, column 1: empty"></span>
+      <span class="c4-slot" data-slot="36" aria-label="Row 6, column 2: empty"></span>
+      <span class="c4-slot" data-slot="37" aria-label="Row 6, column 3: empty"></span>
+      <span class="c4-slot" data-slot="38" aria-label="Row 6, column 4: empty"></span>
+      <span class="c4-slot" data-slot="39" aria-label="Row 6, column 5: empty"></span>
+      <span class="c4-slot" data-slot="40" aria-label="Row 6, column 6: empty"></span>
+      <span class="c4-slot" data-slot="41" aria-label="Row 6, column 7: empty"></span>
+    </div>
+    <div class="c4-actions">
+      <button id="connectFourNewRound" class="pri" type="button">New round</button>
+      <button id="connectFourResetMatch" type="button">Reset match</button>
+    </div>
+    <p class="c4-help">Two players share this device. Tap an arrow above a column to drop your disc. Connect four horizontally, vertically, or diagonally to win.</p>
+  </div>
+</main>
+
 <dialog id="notificationDialog" class="call-dialog" aria-labelledby="notificationTitle">
   <h2 id="notificationTitle">Notifications</h2>
   <p id="notificationStatus" role="status" aria-live="polite">Your recent message alerts</p>
@@ -466,6 +557,7 @@ import { createCallsController } from "./calls.js";
 import { filterGames, getGameById } from "./games.mjs";
 import { createSnakeGameController } from "./snake-game.mjs";
 import { createTicTacToeController } from "./tic-tac-toe-game.mjs";
+import { createConnectFourController } from "./connect-four-game.mjs";
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
 
 window.__kc = 1; // tells the safety net above that the app script started (so Firebase was downloaded)
@@ -516,6 +608,7 @@ let gameFilter = "all";
 let selectedGameId = null;
 let snakeGameController = null;
 let ticTacToeController = null;
+let connectFourController = null;
 const cache = {};
 
 /* ---------- Login ---------- */
@@ -570,6 +663,10 @@ async function onUser(u) {
   if (ticTacToeController) {
     ticTacToeController.destroy();
     ticTacToeController = null;
+  }
+  if (connectFourController) {
+    connectFourController.destroy();
+    connectFourController = null;
   }
   unsubs.forEach((f) => f()); unsubs = []; clearInterval(beat); closeChat(); stopRoomSubscriptions();
   if (notificationUnsub) notificationUnsub(); notificationUnsub = null; notificationItems = [];
@@ -733,17 +830,20 @@ function selectGame(id) {
   $("#gameDetailTitle").textContent = game.title;
   $("#gameDetailMeta").textContent = game.genre + " · " + game.players;
   $("#gameDetailDescription").textContent = game.description;
-  const playable = ["snake", "tic-tac-toe"].includes(game.id);
+  const playable = ["snake", "tic-tac-toe", "connect-four"].includes(game.id);
   $("#gameDetailStatus").textContent = game.id === "snake"
     ? "Playable now! Use the arrow buttons or keyboard controls to guide the snake."
-    : game.id === "tic-tac-toe"
+     : game.id === "tic-tac-toe"
       ? "Playable now! Two players can take turns on this device."
-      : "Coming in an upcoming game module. This preview does not start a playable game yet.";
+      : game.id === "connect-four"
+        ? "Playable now! Two players can drop discs on this device."
+        : "Coming in an upcoming game module. This preview does not start a playable game yet.";
   $("#gameDetail").hidden = false;
   $("#gamePlay").disabled = !playable;
   $("#gamePlay").textContent = game.id === "snake" ? "Play Snake"
     : game.id === "tic-tac-toe" ? "Play Tic-Tac-Toe"
-      : "Playable in a later module";
+      : game.id === "connect-four" ? "Play Connect Four"
+        : "Playable in a later module";
   renderGameCatalog();
 }
 
@@ -775,6 +875,11 @@ function playSelectedGame() {
     if (!ticTacToeController) ticTacToeController = createTicTacToeController($("#ticTacToeGame"));
     show("ticTacToeGame");
     ticTacToeController.start();
+  }
+  if (selectedGameId === "connect-four") {
+    if (!connectFourController) connectFourController = createConnectFourController($("#connectFourGame"));
+    show("connectFourGame");
+    connectFourController.start();
   }
 }
 
@@ -870,6 +975,13 @@ $("#ticTacToeBack").onclick = () => {
   if (ticTacToeController) {
     ticTacToeController.destroy();
     ticTacToeController = null;
+  }
+  show("games");
+};
+$("#connectFourBack").onclick = () => {
+  if (connectFourController) {
+    connectFourController.destroy();
+    connectFourController = null;
   }
   show("games");
 };
