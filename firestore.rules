@@ -402,7 +402,6 @@ service cloud.firestore {
         && request.resource.data.callee_id == resource.data.callee_id
         && request.resource.data.caller_username == resource.data.caller_username
         && request.resource.data.kind == resource.data.kind
-        && request.resource.data.offer_sdp == resource.data.offer_sdp
         && request.resource.data.created_at == resource.data.created_at
         && (
           // Only the callee may accept and publish the SDP answer.
@@ -410,6 +409,7 @@ service cloud.firestore {
             request.auth.uid == resource.data.callee_id
             && resource.data.status == 'ringing'
             && request.resource.data.status == 'accepted'
+            && request.resource.data.offer_sdp == resource.data.offer_sdp
             && request.resource.data.answer_sdp is string
             && request.resource.data.answer_sdp.size() > 0
             && request.resource.data.answer_sdp.size() <= 100000
@@ -425,6 +425,7 @@ service cloud.firestore {
             request.auth.uid == resource.data.callee_id
             && resource.data.status == 'ringing'
             && request.resource.data.status == 'declined'
+            && request.resource.data.offer_sdp == resource.data.offer_sdp
             && request.resource.data.answer_sdp == resource.data.answer_sdp
             && request.resource.data.answered_at == resource.data.answered_at
             && request.resource.data.ended_at == request.time
@@ -449,6 +450,7 @@ service cloud.firestore {
             request.auth.uid in [resource.data.caller_id, resource.data.callee_id]
             && resource.data.status in ['ringing', 'accepted']
             && request.resource.data.status == 'ended'
+            && request.resource.data.offer_sdp == resource.data.offer_sdp
             && request.resource.data.answer_sdp == resource.data.answer_sdp
             && request.resource.data.answered_at == resource.data.answered_at
             && request.resource.data.ended_at == request.time
