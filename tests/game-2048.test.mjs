@@ -76,6 +76,10 @@ test("detects the 2048 tile and allows the player to continue", () => {
   assert.equal(continued.status, "playing");
   assert.equal(continued.won, true);
   assert.equal(continued.continued, true);
+  const afterContinue = move2048(continued, "down", fixedRandom);
+  assert.notEqual(afterContinue, continued);
+  assert.equal(afterContinue.status, "playing");
+  assert.equal(afterContinue.won, true);
 });
 
 test("detects a full board with no legal moves", () => {
@@ -87,7 +91,9 @@ test("detects a full board with no legal moves", () => {
 
 test("marks game over after a successful move leaves no available moves", () => {
   const cells = [2, 4, 2, 4, 4, 2, 4, 2, 2, 4, 2, 4, 4, 2, 4, 0];
-  const next = move2048(boardState(cells), "right", fixedRandom);
+  const values = [0, 0.95];
+  const spawnFour = () => values.shift() ?? 0;
+  const next = move2048(boardState(cells), "right", spawnFour);
   assert.equal(next.status, "over");
   assert.equal(canMove2048(next), false);
 });
