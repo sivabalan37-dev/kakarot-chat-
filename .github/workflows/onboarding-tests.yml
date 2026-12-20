@@ -7,6 +7,7 @@ on:
       - "index.html"
       - "onboarding.js"
       - "onboarding-validation.mjs"
+      - "rooms-validation.mjs"
       - "permissions.js"
       - "tests/**"
       - "firestore.rules"
@@ -34,6 +35,7 @@ jobs:
         run: |
           node --input-type=module --check < onboarding.js
           node --check onboarding-validation.mjs
+          node --check rooms-validation.mjs
           node --input-type=module --check < permissions.js
       - name: Check inline app module syntax
         run: |
@@ -46,4 +48,4 @@ jobs:
           NODE
           node --check /tmp/kakarot-inline.mjs
       - name: Run onboarding and permission tests
-        run: node --test tests/onboarding-validation.test.mjs tests/permissions.test.mjs tests/terms.test.mjs
+        run: node --test tests/onboarding-validation.test.mjs tests/permissions.test.mjs tests/terms.test.mjs tests/rooms.test.mjs
