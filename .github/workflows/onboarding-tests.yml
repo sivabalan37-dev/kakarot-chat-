@@ -26,7 +26,7 @@ on:
       - "paddle-rally-game.mjs"
       - "breakout-logic.mjs"
       - "breakout-game.mjs"
-      - "tests/breakout.test.mjs"
+      - "tests/breakout.test.mjs tests/checkers.test.mjs"
       - "tests/paddle-rally.test.mjs"
       - "tests/block-drop.test.mjs"
       - "onboarding.js"
@@ -135,6 +135,8 @@ jobs:
           node --check paddle-rally-game.mjs
           node --check breakout-logic.mjs
           node --check breakout-game.mjs
+          node --check checkers-logic.mjs
+          node --check checkers-game.mjs
           node --input-type=module --check < calls.js
           node --check calls-validation.mjs
           node --input-type=module --check < permissions.js
