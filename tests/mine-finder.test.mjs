@@ -22,9 +22,14 @@ test("reveals safe cells and expands empty areas",()=>{
  const s=safeState();const next=revealMineFinderCell(s,0);
  assert.ok(next.revealed.includes(0));assert.ok(next.revealed.length>1);assert.equal(next.status,"won");
 });
-test("a mine reveal ends the game and reveals the selected mine",()=>{
+test("the first reveal is safe even when it initially contains a mine",()=>{
  const s={...safeState(),mines:[0],counts:Array(81).fill(0)};
- const next=revealMineFinderCell(s,0);assert.equal(next.status,"lost");assert.ok(next.revealed.includes(0));
+ const next=revealMineFinderCell(s,0);
+ assert.notEqual(next.status,"lost");assert.ok(next.revealed.includes(0));assert.equal(next.mines.includes(0),false);
+});
+test("a later mine reveal ends the game and reveals the selected mine",()=>{
+ const s={...safeState(),mines:[0],counts:Array(81).fill(0)};
+ const next=revealMineFinderCell({...s,firstReveal:false},0);assert.equal(next.status,"lost");assert.ok(next.revealed.includes(0));
 });
 test("cannot reveal flagged, already revealed, invalid or terminal cells",()=>{
  const s={...safeState(),flagged:[1],revealed:[2]};
