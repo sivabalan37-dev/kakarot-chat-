@@ -22,6 +22,9 @@ on:
       - "sudoku-game.mjs"
       - "block-drop-logic.mjs"
       - "block-drop-game.mjs"
+      - "paddle-rally-logic.mjs"
+      - "paddle-rally-game.mjs"
+      - "tests/paddle-rally.test.mjs"
       - "tests/block-drop.test.mjs"
       - "onboarding.js"
       - "onboarding-validation.mjs"
@@ -60,6 +63,9 @@ on:
       - "sudoku-game.mjs"
       - "block-drop-logic.mjs"
       - "block-drop-game.mjs"
+      - "paddle-rally-logic.mjs"
+      - "paddle-rally-game.mjs"
+      - "tests/paddle-rally.test.mjs"
       - "tests/block-drop.test.mjs"
       - "onboarding.js"
       - "onboarding-validation.mjs"
@@ -119,6 +125,8 @@ jobs:
           node --check sudoku-game.mjs
           node --check block-drop-logic.mjs
           node --check block-drop-game.mjs
+          node --check paddle-rally-logic.mjs
+          node --check paddle-rally-game.mjs
           node --input-type=module --check < calls.js
           node --check calls-validation.mjs
           node --input-type=module --check < permissions.js
