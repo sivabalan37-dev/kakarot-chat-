@@ -211,6 +211,21 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
 .game2048-actions button{min-width:135px}
 .game2048-help{text-align:center;color:var(--mut);font-size:12px;line-height:1.45;margin:10px 4px}
 @media(max-width:360px){.game2048-board{gap:5px;padding:6px}.game2048-tile{border-radius:7px;font-size:clamp(17px,5.5vw,26px)}.game2048-pad{grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,50px)}}
+
+/* Module 11.6 — Mine Finder */
+.mine-finder-content{flex:1;min-height:0;overflow:auto;padding:10px 12px 20px}
+.mine-finder-top{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:440px;margin:4px auto 10px}
+.mine-finder-top strong{font-size:21px;color:var(--orange);font-variant-numeric:tabular-nums}
+.mine-finder-status{text-align:center;min-height:42px;color:#d5ddf5;font-weight:700;padding:8px 4px}
+.mine-finder-board{width:min(100%,430px);aspect-ratio:1;margin:0 auto;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));gap:3px;padding:6px;background:#26314f;border:1px solid #46547b;border-radius:12px}
+.mine-cell{min-width:0;min-height:0;padding:0;border:1px solid #59698f;border-radius:4px;background:#8495b5;color:#15203c;font-size:clamp(11px,3.8vw,18px);font-weight:900;touch-action:manipulation}
+.mine-cell.revealed{background:#dce4f2;border-color:#bdcbe0}
+.mine-cell.flagged{background:#f5c66c;color:#7b3514}
+.mine-cell.mine{background:#e66b63;color:#fff}
+.mine-finder-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:14px auto 8px}
+.mine-finder-actions button{min-height:42px;min-width:145px}
+.mine-finder-help{text-align:center;color:var(--mut);font-size:12px;line-height:1.45;margin:8px auto;max-width:420px}
+@media(max-width:360px){.mine-finder-board{gap:2px;padding:4px}.mine-cell{border-radius:3px}}
 </style>
 </head>
 <body>
@@ -497,6 +512,21 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
   </div>
 </main>
 
+
+<main id="mineFinderGame" class="screen" hidden>
+  <header><button id="mineFinderBack" type="button" aria-label="Back to Game Library">←</button><b>Mine Finder</b><span></span></header>
+  <div class="mine-finder-content">
+    <div class="mine-finder-top"><span>Mines remaining</span><strong id="mineFinderRemaining">10</strong></div>
+    <p id="mineFinderStatus" class="mine-finder-status" role="status" aria-live="polite">Reveal safe cells and use flags to mark the hidden mines.</p>
+    <div id="mineFinderBoard" class="mine-finder-board" role="group" aria-label="Mine Finder 9 by 9 board"></div>
+    <div class="mine-finder-actions">
+      <button id="mineFinderFlagMode" type="button" aria-pressed="false">Flag mode: off</button>
+      <button id="mineFinderRestart" class="pri" type="button">New game</button>
+    </div>
+    <p class="mine-finder-help">Tap a cell to reveal it. Turn on flag mode to mark a suspected mine. Your first reveal is always safe.</p>
+  </div>
+</main>
+
 <dialog id="notificationDialog" class="call-dialog" aria-labelledby="notificationTitle">
   <h2 id="notificationTitle">Notifications</h2>
   <p id="notificationStatus" role="status" aria-live="polite">Your recent message alerts</p>
@@ -639,6 +669,7 @@ import { createTicTacToeController } from "./tic-tac-toe-game.mjs";
 import { createConnectFourController } from "./connect-four-game.mjs";
 import { createMemoryMatchController } from "./memory-match-game.mjs";
 import { create2048Controller } from "./game-2048-game.mjs";
+import { createMineFinderController } from "./mine-finder-game.mjs";
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
 
 window.__kc = 1; // tells the safety net above that the app script started (so Firebase was downloaded)
@@ -692,6 +723,7 @@ let ticTacToeController = null;
 let connectFourController = null;
 let memoryMatchController = null;
 let game2048Controller = null;
+let mineFinderController = null;
 const cache = {};
 
 /* ---------- Login ---------- */
@@ -758,6 +790,10 @@ async function onUser(u) {
   if (game2048Controller) {
     game2048Controller.destroy();
     game2048Controller = null;
+  }
+  if (mineFinderController) {
+    mineFinderController.destroy();
+    mineFinderController = null;
   }
   unsubs.forEach((f) => f()); unsubs = []; clearInterval(beat); closeChat(); stopRoomSubscriptions();
   if (notificationUnsub) notificationUnsub(); notificationUnsub = null; notificationItems = [];
@@ -921,7 +957,7 @@ function selectGame(id) {
   $("#gameDetailTitle").textContent = game.title;
   $("#gameDetailMeta").textContent = game.genre + " · " + game.players;
   $("#gameDetailDescription").textContent = game.description;
-  const playable = ["snake", "tic-tac-toe", "connect-four", "memory-match", "2048"].includes(game.id);
+  const playable = ["snake", "tic-tac-toe", "connect-four", "memory-match", "2048", "minesweeper"].includes(game.id);
   $("#gameDetailStatus").textContent = game.id === "snake"
     ? "Playable now! Use the arrow buttons or keyboard controls to guide the snake."
     : game.id === "tic-tac-toe"
@@ -932,7 +968,9 @@ function selectGame(id) {
           ? "Playable now! Flip cards and find all eight matching pairs."
           : game.id === "2048"
             ? "Playable now! Slide numbered tiles, combine equal values, and reach 2048."
-            : "Coming in an upcoming game module. This preview does not start a playable game yet.";
+            : game.id === "minesweeper"
+              ? "Playable now! Use number clues to reveal safe cells and flag hidden mines."
+              : "Coming in an upcoming game module. This preview does not start a playable game yet.";
   $("#gameDetail").hidden = false;
   $("#gamePlay").disabled = !playable;
   $("#gamePlay").textContent = game.id === "snake" ? "Play Snake"
@@ -940,7 +978,8 @@ function selectGame(id) {
       : game.id === "connect-four" ? "Play Connect Four"
         : game.id === "memory-match" ? "Play Memory Match"
           : game.id === "2048" ? "Play 2048"
-            : "Playable in a later module";
+            : game.id === "minesweeper" ? "Play Mine Finder"
+              : "Playable in a later module";
   renderGameCatalog();
 }
 
@@ -987,6 +1026,11 @@ function playSelectedGame() {
     if (!game2048Controller) game2048Controller = create2048Controller($("#game2048Game"));
     show("game2048Game");
     game2048Controller.start();
+  }
+  if (selectedGameId === "minesweeper") {
+    if (!mineFinderController) mineFinderController = createMineFinderController($("#mineFinderGame"));
+    show("mineFinderGame");
+    mineFinderController.start();
   }
 }
 
@@ -1103,6 +1147,13 @@ $("#game2048Back").onclick = () => {
   if (game2048Controller) {
     game2048Controller.destroy();
     game2048Controller = null;
+  }
+  show("games");
+};
+$("#mineFinderBack").onclick = () => {
+  if (mineFinderController) {
+    mineFinderController.destroy();
+    mineFinderController = null;
   }
   show("games");
 };
