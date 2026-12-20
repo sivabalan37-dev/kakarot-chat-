@@ -7,6 +7,7 @@
 - Collision-safe code allocation using a Firestore transaction and a dedicated `room_codes` mapping.
 - Joining by code, with transactionally updated membership counts and per-user room indexes.
 - Firestore-enforced limit of five room-code attempts per signed-in user per ten-minute window.
+- Room expiry options of 1 hour, 24 hours or 7 days; expired rooms reject new joins and messages.
 - Member-only room and message reads, member-only message sending, owner removal, room closure, and leaving.
 - Existing one-to-one `chats` and `messages` collections are unchanged.
 
@@ -30,6 +31,7 @@ firebase deploy --only firestore:rules
 1. Sign in with account A and create a public room with a member limit of 2.
 2. Copy the six-character code and join from account B.
 3. Send messages from both accounts and confirm both receive live updates.
+4. Confirm a room stops accepting joins and messages after its expiry time.
 4. Try joining a full room with a third account; it must be rejected.
 5. Confirm a non-member cannot read the room, members list, or messages.
 6. Confirm only the owner can remove other members or close the room.
