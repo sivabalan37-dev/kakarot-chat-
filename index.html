@@ -711,17 +711,27 @@ async function openRoom(roomId) {
       getDoc(roomRef), getDoc(doc(db, "rooms", roomId, "members", me.uid))
     ]);
     if (!roomSnap.exists() || !memberSnap.exists()) return toast("You are not a member of this room.");
-    const room = roomSnap.data();
     activeRoomId = roomId;
-    $("#roomTitle").textContent = room.name;
-    const expired = ms(room.expires_at) <= Date.now();
-    $("#roomStatus").textContent = room.status !== "open" ? "Closed" : expired ? "Expired · " + room.member_count + "/" + room.max_members + " members" : room.member_count + "/" + room.max_members + " members";
-    $("#roomCodeLabel").textContent = room.join_code || "Unavailable";
-    $("#roomClose").hidden = room.owner_id !== me.uid || room.status !== "open";
-    $("#roomSend").disabled = room.status !== "open" || expired;
-    $("#roomText").disabled = room.status !== "open" || expired;
-    $("#roomMessages").replaceChildren();
     show("roomChat");
+    const renderRoom = (room) => {
+      const expired = ms(room.expires_at) <= Date.now();
+      $("#roomTitle").textContent = room.name;
+      $("#roomStatus").textContent = room.status !== "open" ? "Closed" : expired ? "Expired · " + room.member_count + "/" + room.max_members + " members" : room.member_count + "/" + room.max_members + " members";
+      $("#roomCodeLabel").textContent = room.join_code || "Unavailable";
+      $("#roomClose").hidden = room.owner_id !== me.uid || room.status !== "open";
+      $("#roomOwnerTools").hidden = room.owner_id !== me.uid || room.status !== "open";
+      $("#roomBansSection").hidden = room.owner_id !== me.uid;
+      $("#roomSend").disabled = room.status !== "open" || expired;
+      $("#roomText").disabled = room.status !== "open" || expired;
+    };
+    renderRoom(roomSnap.data());
+    $("#roomMessages").replaceChildren();
+
+    roomViewUnsubs.push(onSnapshot(roomRef, (snapshot) => {
+      if (!snapshot.exists()) return;
+      renderRoom(snapshot.data());
+    }, () => {}));
+
     roomViewUnsubs.push(onSnapshot(
       query(collection(db, "rooms", roomId, "messages"), orderBy("sent_at", "asc"), limit(100)),
       (snapshot) => {
@@ -736,24 +746,51 @@ async function openRoom(roomId) {
       },
       (error) => toast("Could not load room messages. Check Firestore rules.")
     ));
+
     roomViewUnsubs.push(onSnapshot(
       query(collection(db, "rooms", roomId, "members"), orderBy("joined_at", "asc")),
       async (snapshot) => {
+        const roomNow = (await getDoc(roomRef)).data() || roomSnap.data();
         const members = snapshot.docs.map((item) => item.data());
         const cards = await Promise.all(members.map(async (member) => {
           const p = member.uid === me.uid ? me : await profile(member.uid);
           const actions = [];
-          if (room.owner_id === me.uid && member.uid !== me.uid) {
-            actions.push(h("button", { type: "button", class: "danger", onclick: () => removeRoomMember(roomId, member.uid) }, "Remove"));
+          if (roomNow.owner_id === me.uid && member.uid !== me.uid) {
+            actions.push(h("button", { type: "button", onclick: () => setRoomMemberMuted(roomId, member.uid, member.muted !== true) }, member.muted === true ? "Unmute" : "Mute"));
+            actions.push(h("button", { type: "button", onclick: () => removeRoomMember(roomId, member.uid) }, "Remove"));
+            actions.push(h("button", { type: "button", class: "danger", onclick: () => banRoomMember(roomId, member.uid) }, "Ban"));
+            actions.push(h("button", { type: "button", onclick: () => transferRoomOwnership(roomId, member.uid) }, "Transfer owner"));
           }
           return h("div", { class: "room-member" },
-            h("span", {}, (p.username || "Member") + (member.role === "owner" ? " · Owner" : "")),
+            h("span", {}, (p.username || "Member") + (member.role === "owner" ? " · Owner" : "") + (member.muted === true ? " · Muted" : "")),
             ...actions
           );
         }));
         $("#roomMembers").replaceChildren(...cards);
       },
       () => toast("Could not load room members.")
+    ));
+
+    roomViewUnsubs.push(onSnapshot(
+      query(collection(db, "rooms", roomId, "bans"), orderBy("created_at", "desc"), limit(50)),
+      async (snapshot) => {
+        if (!snapshot.docs.length) {
+          $("#roomBans").replaceChildren(h("p", { class: "empty" }, "No banned users."));
+          return;
+        }
+        const cards = await Promise.all(snapshot.docs.map(async (item) => {
+          const ban = item.data();
+          const p = await profile(ban.uid);
+          return h("div", { class: "room-member" },
+            h("span", {}, p.username || ban.uid),
+            h("button", { type: "button", onclick: () => unbanRoomMember(roomId, ban.uid) }, "Unban")
+          );
+        }));
+        $("#roomBans").replaceChildren(...cards);
+      },
+      (error) => {
+        if (error && error.code !== "permission-denied") console.error("Room ban list failed:", error);
+      }
     ));
   } catch (error) {
     console.error("Opening room failed:", error);
