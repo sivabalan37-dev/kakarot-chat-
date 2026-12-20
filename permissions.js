@@ -88,7 +88,7 @@ async function request(name) {
   if (!(await explainPermission(name))) return "not-now";
   try {
     if (name === "notifications") {
-      const push = nativePlugin("PushNotifications");
+      const push = await nativePlugin("PushNotifications");
       if (push && push.requestPermissions) {
         const result = await push.requestPermissions();
         return result.receive || "unknown";
