@@ -13,6 +13,9 @@ service cloud.firestore {
     function roomIndexPath(uid, roomId) {
       return /databases/$(database)/documents/users/$(uid)/room_memberships/$(roomId);
     }
+    function roomJoinLimitPath(uid) {
+      return /databases/$(database)/documents/users/$(uid)/room_join_limits/default;
+    }
     function isRoomMember(roomId) {
       return signedIn() && exists(roomMemberPath(roomId, request.auth.uid));
     }
@@ -45,6 +48,32 @@ service cloud.firestore {
       match /blocked/{other} { allow read, write: if mine(uid); }
 
       // User-owned room index makes the Rooms list efficient without exposing all rooms.
+      match /room_join_limits/{limitId} {
+        allow get: if mine(uid) && limitId == "default";
+        allow list: if false;
+        allow create: if mine(uid)
+          && limitId == "default"
+          && request.resource.data.keys().hasOnly(['attempts', 'window_started_at', 'last_attempt_at'])
+          && request.resource.data.attempts == 1
+          && request.resource.data.window_started_at == request.time
+          && request.resource.data.last_attempt_at == request.time;
+        allow update: if mine(uid)
+          && limitId == "default"
+          && request.resource.data.keys().hasOnly(['attempts', 'window_started_at', 'last_attempt_at'])
+          && request.resource.data.last_attempt_at == request.time
+          && (
+            (request.time < resource.data.window_started_at + duration.value(10, 'm')
+              && request.resource.data.window_started_at == resource.data.window_started_at
+              && request.resource.data.attempts == resource.data.attempts + 1
+              && request.resource.data.attempts <= 5)
+            ||
+            (request.time >= resource.data.window_started_at + duration.value(10, 'm')
+              && request.resource.data.window_started_at == request.time
+              && request.resource.data.attempts == 1)
+          );
+        allow delete: if false;
+      }
+
       match /room_memberships/{roomId} {
         allow read: if mine(uid);
         allow create: if mine(uid)
@@ -236,7 +265,9 @@ service cloud.firestore {
             && existsAfter(roomMemberPath(roomId, request.auth.uid))
             && !exists(roomMemberPath(roomId, request.auth.uid))
             && getAfter(roomMemberPath(roomId, request.auth.uid)).data.join_code == resource.data.join_code
-            && existsAfter(roomIndexPath(request.auth.uid, roomId)))
+            && existsAfter(roomIndexPath(request.auth.uid, roomId))
+            && existsAfter(roomJoinLimitPath(request.auth.uid))
+            && getAfter(roomJoinLimitPath(request.auth.uid)).data.last_attempt_at == request.time)
           ||
           // Member leaves or owner removes a member.
           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['member_count', 'last_removed_uid'])
@@ -306,7 +337,9 @@ service cloud.firestore {
                 <= get(/databases/$(database)/documents/rooms/$(roomId)).data.max_members
               && request.resource.data.role == "member"
               && request.resource.data.join_code == get(/databases/$(database)/documents/rooms/$(roomId)).data.join_code
-              && get(/databases/$(database)/documents/room_codes/$(request.resource.data.join_code)).data.room_id == roomId)
+              && get(/databases/$(database)/documents/room_codes/$(request.resource.data.join_code)).data.room_id == roomId
+              && existsAfter(roomJoinLimitPath(request.auth.uid))
+              && getAfter(roomJoinLimitPath(request.auth.uid)).data.last_attempt_at == request.time)
           )
           && existsAfter(roomIndexPath(memberUid, roomId));
         allow update: if false;
