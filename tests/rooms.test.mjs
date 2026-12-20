@@ -54,8 +54,10 @@ test("joining a room requires an open public room, a valid code mapping and avai
 
 test("room messages require current membership and an open room to send", () => {
   assert.match(rules, /match \/messages\/{messageId}/);
-  assert.match(rules, /match \/rooms\/{roomId} \/messages\/{messageId}/);
-  assert.match(rules, /get\(.*status.*== "open"/s);
+  const roomRules = rules.slice(rules.indexOf("match /rooms/{roomId} {"));
+  assert.ok(roomRules.includes("match /messages/{messageId} {"));
+  assert.match(roomRules, /allow read: if isRoomMember\(roomId\)/);
+  assert.match(roomRules, /get\([\s\S]*?status == "open"/);
 });
 
 test("room UI exposes create, join, member management and room messaging", () => {
