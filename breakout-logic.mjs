@@ -67,7 +67,7 @@ export function tickBreakout(state) {
     const top=13+row*5.8,bottom=top+4.3,left=4.5+col*9.2,right=left+8.1;
     if(old.y<top-BREAKOUT_BALL_RADIUS||old.y>bottom+BREAKOUT_BALL_RADIUS)vy=-vy;else vx=-vx;
   }
-  if(bricks.every(value=>!value)){
+  if(hitIndex>=0&&bricks.every(value=>!value)){
     level++;
     return {...state,bricks:makeBricks(),score,level,ball:{x:50,y:70,vx:Math.min(1.2,0.65+level*0.05),vy:-(0.7+Math.min(0.5,level*0.05))},paddle:{x:50}};
   }
