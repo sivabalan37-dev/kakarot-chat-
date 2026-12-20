@@ -87,14 +87,16 @@ export function move2048(state, direction, random = Math.random) {
   if (cells.every((value, index) => value === state.cells[index])) return state;
 
   const spawned = spawnTile(cells, random);
-  const won = Boolean(state.won) || spawned.some(value => value >= GAME_2048_TARGET);
+  const reachedTarget = spawned.some(value => value >= GAME_2048_TARGET);
+  const won = Boolean(state.won) || reachedTarget;
+  const continued = Boolean(state.continued);
   return {
     ...state,
     cells: spawned,
     score: state.score + gained,
     won,
-    continued: Boolean(state.continued),
-    status: won ? "won" : canMove2048({ cells: spawned }) ? "playing" : "over"
+    continued,
+    status: reachedTarget && !continued ? "won" : canMove2048({ cells: spawned }) ? "playing" : "over"
   };
 }
 
