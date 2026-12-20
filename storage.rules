@@ -10,8 +10,9 @@ service firebase.storage {
         return request.auth != null && request.auth.uid in chatMembers();
       }
       function safeType() {
-        return request.resource.contentType.matches('image/.*')
-          || request.resource.contentType.matches('audio/.*')
+        // SVG and other active document/image formats are intentionally excluded.
+        return request.resource.contentType.matches('^image/(png|jpeg|gif|webp|avif|heic|heif)$')
+          || request.resource.contentType.matches('^audio/(mpeg|mp4|ogg|wav|webm|aac|flac|x-m4a)$')
           || request.resource.contentType == 'video/mp4'
           || request.resource.contentType == 'text/plain'
           || request.resource.contentType == 'application/pdf'
