@@ -232,7 +232,12 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
     <small>Room code</small><div id="roomCodeLabel" class="room-code"></div>
     <div class="room-actions"><button id="roomClose" class="danger" type="button" hidden>Close room</button><button id="roomLeave" type="button">Leave room</button></div>
   </div>
+  <section id="roomOwnerTools" class="room-card room-grid" hidden>
+    <b>Owner tools</b>
+    <div class="room-actions"><button id="roomRename" type="button">Rename room</button><button id="roomRegenerateCode" type="button">Regenerate code</button></div>
+  </section>
   <section class="room-section"><b>Members</b><div id="roomMembers" class="room-members"></div></section>
+  <section id="roomBansSection" class="room-section" hidden><b>Banned users</b><div id="roomBans" class="room-members"></div></section>
   <div id="roomMessages" class="room-messages" aria-live="polite"></div>
   <form id="roomComposer" class="room-inline" style="padding:8px 0 14px"><input id="roomText" maxlength="4000" placeholder="Message this room" autocomplete="off"><button id="roomSend" class="pri" type="submit">Send</button></form>
 </main>
@@ -823,6 +828,8 @@ $("#roomCreate").onclick = createPublicRoom;
 $("#roomJoin").onclick = joinRoomByCode;
 $("#roomClose").onclick = closeRoom;
 $("#roomLeave").onclick = leaveRoom;
+$("#roomRename").onclick = renameRoom;
+$("#roomRegenerateCode").onclick = regenerateRoomCode;
 $("#roomComposer").addEventListener("submit", async (event) => {
   event.preventDefault();
   const text = $("#roomText").value.trim(), roomId = activeRoomId;
