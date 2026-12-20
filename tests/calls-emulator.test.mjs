@@ -125,3 +125,25 @@ test("calls are denied when either participant has blocked the other", async () 
   const secondCall = doc(collection(caller, "calls"));
   await assertFails(setDoc(secondCall, callData(secondCall.id, "caller_four", "callee_four", chatId)));
 });
+
+test("participants can delete ended-call ICE and scrub SDP descriptions", async () => {
+  const chatId = await seedChat("caller_five", "callee_five");
+  const caller = env.authenticatedContext("caller_five").firestore();
+  const callee = env.authenticatedContext("callee_five").firestore();
+  const callRef = doc(collection(caller, "calls"));
+  await assertSucceeds(setDoc(callRef, callData(callRef.id, "caller_five", "callee_five", chatId)));
+  const candidateRef = doc(caller, "calls", callRef.id, "offerCandidates", "cleanup1");
+  await assertSucceeds(setDoc(candidateRef, {
+    candidate: "candidate:cleanup", sdp_mid: "0", sdp_m_line_index: 0, created_at: serverTimestamp()
+  }));
+  await assertSucceeds(updateDoc(doc(callee, "calls", callRef.id), {
+    status: "declined", ended_by: "callee_five", ended_at: serverTimestamp()
+  }));
+  await assertSucceeds(deleteDoc(doc(callee, "calls", callRef.id, "offerCandidates", "cleanup1")));
+  await assertSucceeds(updateDoc(doc(caller, "calls", callRef.id), {
+    offer_sdp: "", answer_sdp: ""
+  }));
+  const stored = await assertSucceeds(getDoc(doc(caller, "calls", callRef.id)));
+  assert.equal(stored.data().offer_sdp, "");
+  assert.equal(stored.data().answer_sdp, "");
+});
