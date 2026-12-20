@@ -274,6 +274,19 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
 .breakout-brick-layer{position:absolute;inset:0}.breakout-brick{position:absolute;width:8.1%;height:4.3%;border-radius:3px;box-shadow:inset 0 1px 2px #ffffff66,0 2px 3px #0007}.breakout-row-0{background:#ff8c1a}.breakout-row-1{background:#ffd34e}.breakout-row-2{background:#3ec5ff}.breakout-row-3{background:#55d68b}.breakout-row-4{background:#b58cff}
 .breakout-paddle{position:absolute;bottom:7%;height:2.5%;width:22%;border-radius:999px;background:var(--ki);box-shadow:0 0 12px #3ec5ff99}.breakout-ball{position:absolute;width:2.4%;aspect-ratio:1;border-radius:50%;background:#fff;transform:translate(-50%,-50%);box-shadow:0 0 12px #ffffffaa}
 .breakout-controls,.breakout-actions{display:flex;justify-content:center;gap:12px}.breakout-controls button{min-width:76px;font-size:21px}.breakout-actions button{min-width:110px}.breakout-help{margin:0;color:var(--mut);font-size:12px;text-align:center}
+
+.checkers-content{width:100%;max-width:520px;margin:0 auto;padding:10px 0 22px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.checkers-scorebar{width:min(100%,440px);display:flex;justify-content:space-around;gap:12px;padding:9px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.checkers-scorebar>div{display:flex;align-items:center;gap:7px;color:var(--tx)}.checkers-dot{width:13px;height:13px;border-radius:50%;display:inline-block}.checkers-dot.red{background:#dc4545}.checkers-dot.black{background:#222;border:1px solid #999}
+.checkers-status{margin:0;min-height:22px;color:var(--mut);font-weight:600;text-align:center}
+.checkers-board{width:min(100%,min(440px,62vh));aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border:4px solid #785332;border-radius:7px;overflow:hidden;box-shadow:0 8px 24px #0004}
+.checkers-cell{min-width:0;min-height:0;padding:0;border:0;border-radius:0;display:grid;place-items:center;position:relative}
+.checkers-cell.light{background:#e8d3ad}.checkers-cell.dark{background:#805a3b}
+.checkers-cell.selected{outline:3px solid #f3d35c;outline-offset:-3px;z-index:1}
+.checkers-cell.legal:after{content:"";width:28%;height:28%;border-radius:50%;background:#83d69a;box-shadow:0 0 0 2px #245d39aa;position:absolute}
+.checkers-piece{z-index:1;width:76%;height:76%;border-radius:50%;display:grid;place-items:center;font-size:clamp(13px,3vw,22px);font-weight:800;box-shadow:inset 0 3px 3px #ffffff66,0 3px 4px #0007;border:2px solid #ffffff55}
+.checkers-piece.red{background:radial-gradient(circle at 35% 25%,#ff8888,#ad2020 72%);color:#fff}.checkers-piece.black{background:radial-gradient(circle at 35% 25%,#777,#151515 72%);color:#f7d66a}.checkers-piece.king{border:3px solid #eacb62}
+.checkers-help{max-width:440px;margin:0;color:var(--mut);font-size:12px;text-align:center}
 </style>
 </head>
 <body>
@@ -665,6 +678,20 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
   </div>
 </main>
 
+<main id="checkersGame" class="screen" hidden>
+  <header><button id="checkersBack" type="button" aria-label="Back to Game Library">←</button><b>Checkers</b><span></span></header>
+  <div class="checkers-content">
+    <div class="checkers-scorebar">
+      <div><span class="checkers-dot red"></span> Red <strong id="checkersRedCount">12</strong></div>
+      <div><span class="checkers-dot black"></span> Black <strong id="checkersBlackCount">12</strong></div>
+    </div>
+    <p id="checkersStatus" class="checkers-status" role="status" aria-live="polite">Red's turn</p>
+    <div id="checkersBoard" class="checkers-board" role="group" aria-label="Checkers board"></div>
+    <button id="checkersRestart" class="pri" type="button">New game</button>
+    <p class="checkers-help">Two players share this device. Select a piece, then choose a highlighted diagonal square. Captures are mandatory; continue a multiple jump with the same piece.</p>
+  </div>
+</main>
+
 <dialog id="notificationDialog" class="call-dialog" aria-labelledby="notificationTitle">
   <h2 id="notificationTitle">Notifications</h2>
   <p id="notificationStatus" role="status" aria-live="polite">Your recent message alerts</p>
@@ -812,6 +839,7 @@ import { createSudokuController } from "./sudoku-game.mjs";
 import { createBlockDropController } from "./block-drop-game.mjs";
 import { createPaddleRallyController } from "./paddle-rally-game.mjs";
 import { createBreakoutController } from "./breakout-game.mjs";
+import { createCheckersController } from "./checkers-game.mjs";
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
 
 window.__kc = 1; // tells the safety net above that the app script started (so Firebase was downloaded)
@@ -870,6 +898,7 @@ let sudokuController = null;
 let blockDropController = null;
 let paddleRallyController = null;
 let breakoutController = null;
+let checkersController = null;
 const cache = {};
 
 /* ---------- Login ---------- */
@@ -1111,7 +1140,7 @@ function selectGame(id) {
   $("#gameDetailTitle").textContent = game.title;
   $("#gameDetailMeta").textContent = game.genre + " · " + game.players;
   $("#gameDetailDescription").textContent = game.description;
-  const playable = game.id === "snake" || game.id === "tic-tac-toe" || game.id === "2048" || ["connect-four", "memory-match", "minesweeper", "sudoku", "block-drop", "pong", "breakout"].includes(game.id);
+  const playable = game.id === "snake" || game.id === "tic-tac-toe" || game.id === "2048" || ["connect-four", "memory-match", "minesweeper", "sudoku", "block-drop", "pong", "breakout", "checkers"].includes(game.id);
   const playableDescriptions = {
     snake: "Playable now! Use the arrow buttons or keyboard controls to guide the snake.",
     "tic-tac-toe": "Playable now! Two players can take turns on this device.",
@@ -1122,7 +1151,8 @@ function selectGame(id) {
     sudoku: "Playable now! Complete the grid using the number pad or keyboard.",
     "block-drop": "Playable now! Arrange falling shapes and clear completed rows.",
     pong: "Playable now! Two players share the device and race to seven points.",
-    breakout: "Playable now! Keep the ball in play and clear every brick."
+    breakout: "Playable now! Keep the ball in play and clear every brick.",
+    checkers: "Playable now! Two players take turns moving and capturing pieces."
   };
   $("#gameDetailStatus").textContent = playableDescriptions[game.id] || "Coming in an upcoming game module. This preview does not start a playable game yet.";
   $("#gameDetail").hidden = false;
@@ -1130,7 +1160,7 @@ function selectGame(id) {
   const playLabels = {
     snake:"Play Snake","tic-tac-toe":"Play Tic-Tac-Toe","connect-four":"Play Connect Four",
     "memory-match":"Play Memory Match","2048":"Play 2048",minesweeper:"Play Mine Finder",
-    sudoku:"Play Sudoku","block-drop":"Play Block Drop",pong:"Play Paddle Rally",breakout:"Play Brick Breaker"
+    sudoku:"Play Sudoku","block-drop":"Play Block Drop",pong:"Play Paddle Rally",breakout:"Play Brick Breaker",checkers:"Play Checkers"
   };
   $("#gamePlay").textContent = playLabels[game.id] || "Playable in a later module";
   renderGameCatalog();
@@ -1204,6 +1234,11 @@ function playSelectedGame() {
     if (!breakoutController) breakoutController = createBreakoutController($("#breakoutGame"));
     show("breakoutGame");
     breakoutController.start();
+  }
+  if (selectedGameId === "checkers") {
+    if (!checkersController) checkersController = createCheckersController($("#checkersGame"));
+    show("checkersGame");
+    checkersController.start();
   }
 }
 
@@ -1339,6 +1374,7 @@ $("#sudokuBack").onclick = () => {
 };
 $("#paddleRallyBack").onclick = () => { paddleRallyController?.destroy(); paddleRallyController = null; openGames(); };
 $("#breakoutBack").onclick = () => { breakoutController?.destroy(); breakoutController = null; openGames(); };
+$("#checkersBack").onclick = () => { checkersController?.destroy(); checkersController = null; openGames(); };
 $("#blockDropBack").onclick = () => {
   if (blockDropController) {
     blockDropController.destroy();
