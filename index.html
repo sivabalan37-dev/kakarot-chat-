@@ -17,7 +17,7 @@ button:disabled,input:disabled{opacity:.5;cursor:not-allowed}
 button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--ki);outline-offset:2px}
 .pri{background:var(--orange);border-color:var(--orange);color:#1a0d00;font-weight:700}
 .plain{padding:0;border:0;background:none;border-radius:50%}
-#bell{font-size:22px}
+#bell{font-size:22px;position:relative}.notification-badge{position:absolute;right:-5px;top:-5px;background:#d94848;color:white;border-radius:99px;padding:1px 5px;font-size:10px;font-weight:800;min-width:16px}
 header{display:flex;align-items:center;gap:10px;padding:12px 0}
 header>b{flex:1;font-size:18px}
 input{width:100%;font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 14px}
@@ -185,11 +185,18 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
 </main>
 
 <main id="home" class="screen" hidden>
-  <header><b>Kakarot Chat</b><button id="roomsOpen" type="button">Rooms</button><button id="bell" class="plain" aria-label="Turn on notifications" hidden>🔔</button><button id="me" class="plain" aria-label="Your profile"></button></header>
+  <header><b>Kakarot Chat</b><button id="roomsOpen" type="button">Rooms</button><button id="bell" class="plain" aria-label="Open notifications">🔔<span id="notificationBadge" class="notification-badge" hidden>0</span></button><button id="me" class="plain" aria-label="Your profile"></button></header>
   <input id="q" type="search" placeholder="Search by username or full email" autocomplete="off">
   <div id="results"></div>
   <div id="list"></div>
 </main>
+
+<dialog id="notificationDialog" class="call-dialog" aria-labelledby="notificationTitle">
+  <h2 id="notificationTitle">Notifications</h2>
+  <p id="notificationStatus" role="status" aria-live="polite">Your recent message alerts</p>
+  <section id="notificationList" aria-live="polite"></section>
+  <div class="call-actions"><button id="notificationClose" type="button">Close</button></div>
+</dialog>
 
 <main id="chat" class="screen" hidden>
   <header>
@@ -363,6 +370,8 @@ const row = (p, sub, fn) => h("button", { class: "row", onclick: fn }, avatar(p)
 let me = null, unsubs = [], beat = 0, cur = null;
 let roomListUnsub = null, roomViewUnsubs = [], activeRoomId = null;
 let callsController = null;
+let notificationUnsub = null;
+let notificationItems = [];
 const cache = {};
 
 /* ---------- Login ---------- */
@@ -411,6 +420,7 @@ async function onUser(u) {
     callsController = null;
   }
   unsubs.forEach((f) => f()); unsubs = []; clearInterval(beat); closeChat(); stopRoomSubscriptions();
+  if (notificationUnsub) notificationUnsub(); notificationUnsub = null; notificationItems = [];
   onboarding.reset();
   if (!u) { me = null; $("#callDialog").close(); return show("login"); }
   me = { uid: u.uid, email: u.email || "", username: "", profile_photo: u.photoURL || "" };
@@ -485,6 +495,54 @@ async function ensureProfile(u) {
   return { ...userData, ...profileData, username, username_lower: usernameLower, profile_photo: profilePhoto };
 }
 
+function watchNotifications() {
+  if (notificationUnsub) notificationUnsub();
+  notificationUnsub = onSnapshot(
+    query(collection(db, "users", me.uid, "notifications"), where("read", "==", false), orderBy("created_at", "desc"), limit(30)),
+    (snapshot) => {
+      notificationItems = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+      const badge = $("#notificationBadge");
+      badge.textContent = notificationItems.length > 99 ? "99+" : String(notificationItems.length);
+      badge.hidden = notificationItems.length === 0;
+      if ($("#notificationDialog").open) renderNotifications();
+    },
+    (error) => console.error("Notification inbox listener failed:", error)
+  );
+}
+
+function renderNotifications() {
+  const box = $("#notificationList");
+  if (!notificationItems.length) {
+    box.replaceChildren(h("p", { class: "empty" }, "You’re all caught up."));
+    return;
+  }
+  box.replaceChildren(...notificationItems.map((item) => h("button", {
+    type: "button", class: "row",
+    onclick: async () => {
+      try {
+        await updateDoc(doc(db, "users", me.uid, "notifications", item.id), {
+          read: true, read_at: serverTimestamp()
+        });
+        $("#notificationDialog").close();
+        const p = await profile(item.sender_id);
+        await openChat(p);
+      } catch (error) {
+        console.error("Could not open notification:", error);
+        toast("Could not open this notification.");
+      }
+    }
+  }, h("div", { class: "av" }, "✉"), h("div", {},
+    h("strong", {}, item.sender_username || "New message"),
+    h("small", {}, item.preview || "Sent you a message"),
+    h("small", {}, item.created_at ? new Date(ms(item.created_at)).toLocaleString() : "Just now")
+  ))));
+}
+$("#bell").onclick = () => {
+  renderNotifications();
+  $("#notificationDialog").showModal();
+};
+$("#notificationClose").onclick = () => $("#notificationDialog").close();
+
 function enterHome() {
   $("#me").replaceChildren(avatar(me));
   show("home");
@@ -492,6 +550,7 @@ function enterHome() {
   beat = setInterval(() => presence("online"), 60000);
   watchChats();
   callsController?.start();
+  watchNotifications();
   enablePush(false);
   askForNotificationsOnce().then((result) => {
     if (result === "granted") enablePush(false);
@@ -1346,6 +1405,12 @@ $("#composer").addEventListener("submit", async (event) => {
       read_at: null,
       deleted_for: []
     });
+    const notificationRef = doc(collection(db, "users", c.p.user_id, "notifications"));
+    batch.set(notificationRef, {
+      notification_id: notificationRef.id, type: "message", chat_id: c.chat_id,
+      message_id: msgRef.id, sender_id: me.uid, sender_username: me.username,
+      preview: text.slice(0, 120), created_at: now, read: false, read_at: null
+    });
     await batch.commit();
     if (!c.exists) {
       c.exists = true;
@@ -1416,6 +1481,12 @@ fileInput.addEventListener("change", async () => {
       delivered_at: null,
       read_at: null,
       deleted_for: []
+    });
+    const notificationRef = doc(collection(db, "users", c.p.user_id, "notifications"));
+    batch.set(notificationRef, {
+      notification_id: notificationRef.id, type: "message", chat_id: c.chat_id,
+      message_id: msgRef.id, sender_id: me.uid, sender_username: me.username,
+      preview: label, created_at: now, read: false, read_at: null
     });
     batch.update(chatRef, { last_message_at: now, last_message_text: label.slice(0, 200) });
     await batch.commit();
