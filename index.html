@@ -655,7 +655,9 @@ async function enablePush(ask) {
   const bell = $("#bell");
   try {
     if (isNative()) {
-      const P = window.Capacitor.isPluginAvailable("PushNotifications") && window.Capacitor.Plugins.PushNotifications;
+      if (!window.KCPermissionPlugins) await import("./native-permissions.js");
+      const P = window.KCPermissionPlugins?.PushNotifications
+        || window.Capacitor.Plugins?.PushNotifications;
       if (!P) return;
       let ok = (await P.checkPermissions()).receive === "granted";
       if (!ok && ask) ok = (await P.requestPermissions()).receive === "granted";
