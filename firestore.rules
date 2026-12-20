@@ -277,7 +277,7 @@ service cloud.firestore {
         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'edited', 'edited_at'])
           && request.auth.uid == resource.data.sender_id
           && resource.data.attachment_url == ""
-          && resource.data.deleted_for_all != true
+          && (!('deleted_for_all' in resource.data) || resource.data.deleted_for_all != true)
           && request.time <= resource.data.sent_at + duration.value(15, 'm')
           && request.resource.data.text is string
           && request.resource.data.text.size() >= 1
@@ -291,7 +291,7 @@ service cloud.firestore {
             'attachment_type', 'attachment_size', 'deleted_for_all', 'deleted_at'
           ])
           && request.auth.uid == resource.data.sender_id
-          && resource.data.deleted_for_all != true
+          && (!('deleted_for_all' in resource.data) || resource.data.deleted_for_all != true)
           && request.resource.data.deleted_for_all == true
           && request.resource.data.deleted_at == request.time
           && request.resource.data.text == "This message was deleted"
