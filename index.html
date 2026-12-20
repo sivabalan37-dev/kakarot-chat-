@@ -170,6 +170,20 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
 .c4-actions button{flex:1;max-width:190px}
 .c4-help{text-align:center;color:var(--mut);font-size:12px;line-height:1.45;margin:12px 4px}
 @media(max-width:360px){.c4-drops,.c4-board{gap:3px}.c4-board{padding:5px}.c4-drops button{font-size:13px;padding:6px 0}}
+
+/* Module 11.4 — Memory Match */
+.memory-content{min-height:0;flex:1;overflow:auto;padding:0 0 18px}
+.memory-stats{display:flex;justify-content:center;gap:12px;margin:12px 0}
+.memory-stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 16px;text-align:center;min-width:105px}
+.memory-stat strong{display:block;font-size:21px;color:var(--orange)}
+.memory-stat small{font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+.memory-status{text-align:center;min-height:40px;color:#d5ddf5;font-weight:700;padding:8px}
+.memory-grid{width:min(100%,430px);margin:10px auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.memory-card{aspect-ratio:1;border-radius:13px;border:1px solid #53658a;background:linear-gradient(145deg,#263b65,#14223f);color:#fff;font-size:clamp(23px,7vw,38px);font-weight:800;box-shadow:0 4px 12px #0003;touch-action:manipulation}
+.memory-card.revealed{background:#f4f6fc;color:#18233a;border-color:#fff}
+.memory-card.matched{background:#d8f5df;color:#175b32;border-color:#75c68b}
+.memory-actions{display:flex;justify-content:center;margin:14px}
+.memory-actions button{min-width:160px}
 </style>
 </head>
 <body>
@@ -418,6 +432,20 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
   </div>
 </main>
 
+
+<main id="memoryMatchGame" class="screen" hidden>
+  <header><button id="memoryMatchBack" type="button" aria-label="Back to Game Library">←</button><b>Memory Match</b><span></span></header>
+  <div class="memory-content">
+    <div class="memory-stats">
+      <div class="memory-stat"><small>Moves</small><strong id="memoryMatchMoves">0</strong></div>
+      <div class="memory-stat"><small>Pairs</small><strong id="memoryMatchPairs">0 / 8</strong></div>
+    </div>
+    <p id="memoryMatchStatus" class="memory-status" role="status" aria-live="polite">Find the matching pairs.</p>
+    <div id="memoryMatchGrid" class="memory-grid" role="group" aria-label="Sixteen memory cards"></div>
+    <div class="memory-actions"><button id="memoryMatchRestart" class="pri" type="button">Restart game</button></div>
+  </div>
+</main>
+
 <dialog id="notificationDialog" class="call-dialog" aria-labelledby="notificationTitle">
   <h2 id="notificationTitle">Notifications</h2>
   <p id="notificationStatus" role="status" aria-live="polite">Your recent message alerts</p>
@@ -558,6 +586,7 @@ import { filterGames, getGameById } from "./games.mjs";
 import { createSnakeGameController } from "./snake-game.mjs";
 import { createTicTacToeController } from "./tic-tac-toe-game.mjs";
 import { createConnectFourController } from "./connect-four-game.mjs";
+import { createMemoryMatchController } from "./memory-match-game.mjs";
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
 
 window.__kc = 1; // tells the safety net above that the app script started (so Firebase was downloaded)
@@ -609,6 +638,7 @@ let selectedGameId = null;
 let snakeGameController = null;
 let ticTacToeController = null;
 let connectFourController = null;
+let memoryMatchController = null;
 const cache = {};
 
 /* ---------- Login ---------- */
@@ -667,6 +697,10 @@ async function onUser(u) {
   if (connectFourController) {
     connectFourController.destroy();
     connectFourController = null;
+  }
+  if (memoryMatchController) {
+    memoryMatchController.destroy();
+    memoryMatchController = null;
   }
   unsubs.forEach((f) => f()); unsubs = []; clearInterval(beat); closeChat(); stopRoomSubscriptions();
   if (notificationUnsub) notificationUnsub(); notificationUnsub = null; notificationItems = [];
@@ -830,20 +864,23 @@ function selectGame(id) {
   $("#gameDetailTitle").textContent = game.title;
   $("#gameDetailMeta").textContent = game.genre + " · " + game.players;
   $("#gameDetailDescription").textContent = game.description;
-  const playable = ["snake", "tic-tac-toe", "connect-four"].includes(game.id);
+  const playable = ["snake", "tic-tac-toe", "connect-four", "memory-match"].includes(game.id);
   $("#gameDetailStatus").textContent = game.id === "snake"
     ? "Playable now! Use the arrow buttons or keyboard controls to guide the snake."
      : game.id === "tic-tac-toe"
       ? "Playable now! Two players can take turns on this device."
       : game.id === "connect-four"
         ? "Playable now! Two players can drop discs on this device."
+        : game.id === "memory-match"
+          ? "Playable now! Flip cards and find all eight matching pairs."
         : "Coming in an upcoming game module. This preview does not start a playable game yet.";
   $("#gameDetail").hidden = false;
   $("#gamePlay").disabled = !playable;
   $("#gamePlay").textContent = game.id === "snake" ? "Play Snake"
     : game.id === "tic-tac-toe" ? "Play Tic-Tac-Toe"
       : game.id === "connect-four" ? "Play Connect Four"
-        : "Playable in a later module";
+        : game.id === "memory-match" ? "Play Memory Match"
+          : "Playable in a later module";
   renderGameCatalog();
 }
 
@@ -880,6 +917,11 @@ function playSelectedGame() {
     if (!connectFourController) connectFourController = createConnectFourController($("#connectFourGame"));
     show("connectFourGame");
     connectFourController.start();
+  }
+  if (selectedGameId === "memory-match") {
+    if (!memoryMatchController) memoryMatchController = createMemoryMatchController($("#memoryMatchGame"));
+    show("memoryMatchGame");
+    memoryMatchController.restart();
   }
 }
 
@@ -982,6 +1024,13 @@ $("#connectFourBack").onclick = () => {
   if (connectFourController) {
     connectFourController.destroy();
     connectFourController = null;
+  }
+  show("games");
+};
+$("#memoryMatchBack").onclick = () => {
+  if (memoryMatchController) {
+    memoryMatchController.destroy();
+    memoryMatchController = null;
   }
   show("games");
 };
