@@ -61,6 +61,14 @@ test("room-code attempts are limited to five per signed-in user in ten minutes",
   assert.match(app, /previous\.attempts >= 5/);
 });
 
+test("room expiry is immutable and enforced on joins and messages", () => {
+  assert.match(rules, /expires_at is timestamp/);
+  assert.match(rules, /request\.resource\.data\.expires_at > request\.time/);
+  assert.match(rules, /resource\.data\.expires_at > request\.time/);
+  assert.match(app, /roomExpiry/);
+  assert.match(app, /Timestamp\.fromMillis\(Date\.now\(\) \+ expiryMs\)/);
+});
+
 test("room messages require current membership and an open room to send", () => {
   assert.match(rules, /match \/messages\/{messageId}/);
   const roomRules = rules.slice(rules.indexOf("match /rooms/{roomId} {"));
