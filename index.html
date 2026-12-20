@@ -134,6 +134,22 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
 .snake-pad [data-direction="right"]{grid-column:3;grid-row:2}
 .snake-help{text-align:center;color:var(--mut);font-size:12px;line-height:1.45;margin:10px 4px}
 @media(max-width:360px){.snake-pad{grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,50px)}}
+/* Module 11.2 — Tic-Tac-Toe */
+.ttt-content{min-height:0;flex:1;overflow:auto;padding:0 0 18px;overscroll-behavior:contain}
+.ttt-scorebar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.ttt-score{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 5px;text-align:center}
+.ttt-score strong{display:block;color:var(--orange);font-size:23px;font-variant-numeric:tabular-nums}
+.ttt-score small{font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+.ttt-status{text-align:center;min-height:42px;padding:10px 4px;color:#d5ddf5;font-weight:700}
+.ttt-board{width:min(90vw,380px);aspect-ratio:1;margin:8px auto 16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ttt-cell{padding:0;display:grid;place-items:center;font-size:clamp(42px,14vw,76px);font-weight:900;border:2px solid var(--line);background:var(--panel);border-radius:14px;touch-action:manipulation}
+.ttt-cell:disabled{opacity:1;cursor:default}
+.ttt-cell[disabled]:not(.winning){color:var(--tx)}
+.ttt-cell.winning{border-color:var(--orange);background:#392816;color:#ffd08a}
+.ttt-actions{display:flex;gap:8px;justify-content:center}
+.ttt-actions button{flex:1;max-width:190px}
+.ttt-help{text-align:center;color:var(--mut);font-size:12px;line-height:1.45;margin:12px 4px}
+@media(max-width:360px){.ttt-board{gap:6px}.ttt-cell{border-radius:10px}}
 </style>
 </head>
 <body>
@@ -283,6 +299,34 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
   </div>
 </main>
 
+<main id="ticTacToeGame" class="screen" hidden>
+  <header><button id="ticTacToeBack" type="button" aria-label="Back to Game Library">←</button><b>Tic-Tac-Toe</b><span></span></header>
+  <div class="ttt-content">
+    <div class="ttt-scorebar" aria-label="Match score">
+      <div class="ttt-score"><small>Player X</small><strong id="tttXScore">0</strong></div>
+      <div class="ttt-score"><small>Draws</small><strong id="tttDrawScore">0</strong></div>
+      <div class="ttt-score"><small>Player O</small><strong id="tttOScore">0</strong></div>
+    </div>
+    <p id="tttStatus" class="ttt-status" role="status" aria-live="polite">Player X's turn</p>
+    <div class="ttt-board" role="group" aria-label="Tic-Tac-Toe board">
+      <button class="ttt-cell" type="button" data-cell="0" aria-label="Square 1, empty"></button>
+      <button class="ttt-cell" type="button" data-cell="1" aria-label="Square 2, empty"></button>
+      <button class="ttt-cell" type="button" data-cell="2" aria-label="Square 3, empty"></button>
+      <button class="ttt-cell" type="button" data-cell="3" aria-label="Square 4, empty"></button>
+      <button class="ttt-cell" type="button" data-cell="4" aria-label="Square 5, empty"></button>
+      <button class="ttt-cell" type="button" data-cell="5" aria-label="Square 6, empty"></button>
+      <button class="ttt-cell" type="button" data-cell="6" aria-label="Square 7, empty"></button>
+      <button class="ttt-cell" type="button" data-cell="7" aria-label="Square 8, empty"></button>
+      <button class="ttt-cell" type="button" data-cell="8" aria-label="Square 9, empty"></button>
+    </div>
+    <div class="ttt-actions">
+      <button id="tttNewRound" class="pri" type="button">New round</button>
+      <button id="tttResetMatch" type="button">Reset match</button>
+    </div>
+    <p class="ttt-help">Two players share this device. Tap an empty square to place X or O. The first player to make a line of three wins.</p>
+  </div>
+</main>
+
 <dialog id="notificationDialog" class="call-dialog" aria-labelledby="notificationTitle">
   <h2 id="notificationTitle">Notifications</h2>
   <p id="notificationStatus" role="status" aria-live="polite">Your recent message alerts</p>
@@ -421,6 +465,7 @@ import { getPermissionStatus, requestPermission, showPermissionSettings, askForN
 import { createCallsController } from "./calls.js";
 import { filterGames, getGameById } from "./games.mjs";
 import { createSnakeGameController } from "./snake-game.mjs";
+import { createTicTacToeController } from "./tic-tac-toe-game.mjs";
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
 
 window.__kc = 1; // tells the safety net above that the app script started (so Firebase was downloaded)
@@ -470,6 +515,7 @@ let notificationItems = [];
 let gameFilter = "all";
 let selectedGameId = null;
 let snakeGameController = null;
+let ticTacToeController = null;
 const cache = {};
 
 /* ---------- Login ---------- */
@@ -520,6 +566,10 @@ async function onUser(u) {
   if (snakeGameController) {
     snakeGameController.destroy();
     snakeGameController = null;
+  }
+  if (ticTacToeController) {
+    ticTacToeController.destroy();
+    ticTacToeController = null;
   }
   unsubs.forEach((f) => f()); unsubs = []; clearInterval(beat); closeChat(); stopRoomSubscriptions();
   if (notificationUnsub) notificationUnsub(); notificationUnsub = null; notificationItems = [];
@@ -683,13 +733,17 @@ function selectGame(id) {
   $("#gameDetailTitle").textContent = game.title;
   $("#gameDetailMeta").textContent = game.genre + " · " + game.players;
   $("#gameDetailDescription").textContent = game.description;
-  const playable = game.id === "snake";
-  $("#gameDetailStatus").textContent = playable
+  const playable = ["snake", "tic-tac-toe"].includes(game.id);
+  $("#gameDetailStatus").textContent = game.id === "snake"
     ? "Playable now! Use the arrow buttons or keyboard controls to guide the snake."
-    : "Coming in an upcoming game module. This preview does not start a playable game yet.";
+    : game.id === "tic-tac-toe"
+      ? "Playable now! Two players can take turns on this device."
+      : "Coming in an upcoming game module. This preview does not start a playable game yet.";
   $("#gameDetail").hidden = false;
   $("#gamePlay").disabled = !playable;
-  $("#gamePlay").textContent = playable ? "Play Snake" : "Playable in a later module";
+  $("#gamePlay").textContent = game.id === "snake" ? "Play Snake"
+    : game.id === "tic-tac-toe" ? "Play Tic-Tac-Toe"
+      : "Playable in a later module";
   renderGameCatalog();
 }
 
@@ -711,10 +765,17 @@ function openGames() {
 }
 
 function playSelectedGame() {
-  if (selectedGameId !== "snake") return;
-  if (!snakeGameController) snakeGameController = createSnakeGameController($("#snakeGame"));
-  show("snakeGame");
-  snakeGameController.start();
+  if (selectedGameId === "snake") {
+    if (!snakeGameController) snakeGameController = createSnakeGameController($("#snakeGame"));
+    show("snakeGame");
+    snakeGameController.start();
+    return;
+  }
+  if (selectedGameId === "tic-tac-toe") {
+    if (!ticTacToeController) ticTacToeController = createTicTacToeController($("#ticTacToeGame"));
+    show("ticTacToeGame");
+    ticTacToeController.start();
+  }
 }
 
 const onboarding = createOnboardingController({
@@ -802,6 +863,13 @@ $("#snakeBack").onclick = () => {
   if (snakeGameController) {
     snakeGameController.destroy();
     snakeGameController = null;
+  }
+  show("games");
+};
+$("#ticTacToeBack").onclick = () => {
+  if (ticTacToeController) {
+    ticTacToeController.destroy();
+    ticTacToeController = null;
   }
   show("games");
 };
