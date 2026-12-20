@@ -769,8 +769,8 @@ async function removeRoomMember(roomId, uid) {
       const roomRef = doc(db, "rooms", roomId);
       const memberRef = doc(db, "rooms", roomId, "members", uid);
       const indexRef = doc(db, "users", uid, "room_memberships", roomId);
-      const [roomSnap, memberSnap, indexSnap] = await Promise.all([tx.get(roomRef), tx.get(memberRef), tx.get(indexRef)]);
-      if (!roomSnap.exists() || !memberSnap.exists() || !indexSnap.exists()) throw new Error("Member is no longer in this room.");
+      const [roomSnap, memberSnap] = await Promise.all([tx.get(roomRef), tx.get(memberRef)]);
+      if (!roomSnap.exists() || !memberSnap.exists()) throw new Error("Member is no longer in this room.");
       if (roomSnap.data().owner_id !== me.uid || uid === me.uid) throw new Error("Only the owner can remove another member.");
       tx.update(roomRef, { member_count: roomSnap.data().member_count - 1, last_removed_uid: uid });
       tx.delete(memberRef);
