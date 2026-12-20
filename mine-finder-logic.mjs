@@ -31,18 +31,26 @@ function valid(state,index) {
 }
 export function revealMineFinderCell(state,index) {
   if (!valid(state,index) || state.revealed.includes(index) || state.flagged.includes(index)) return state;
-  const mines = new Set(state.mines);
-  if (mines.has(index)) return {...state,revealed:[...state.revealed,index],status:"lost",firstReveal:false};
+  let mines = new Set(state.mines);
+  let counts = state.counts;
+  if (mines.has(index) && state.firstReveal) {
+    const replacement = Array.from({length:81},(_,i)=>80-i).find(i=>i!==index&&!mines.has(i));
+    mines.delete(index); mines.add(replacement);
+    counts = Array(81).fill(0);
+    for (const mine of mines) for (const n of neighbours(mine)) counts[n]++;
+  } else if (mines.has(index)) {
+    return {...state,revealed:[...state.revealed,index],status:"lost",firstReveal:false};
+  }
   const revealed = new Set(state.revealed);
   const queue=[index];
   while(queue.length){
     const cell=queue.shift();
     if(revealed.has(cell)||state.flagged.includes(cell)||mines.has(cell)) continue;
     revealed.add(cell);
-    if(state.counts[cell]===0) for(const n of neighbours(cell)) if(!revealed.has(n)) queue.push(n);
+    if(counts[cell]===0) for(const n of neighbours(cell)) if(!revealed.has(n)) queue.push(n);
   }
   const won = revealed.size === 81 - mines.size;
-  return {...state,revealed:[...revealed],status:won?"won":"playing",firstReveal:false};
+  return {...state,revealed:[...revealed],status:won?"won":"playing",firstReveal:false,counts, mines:[...mines]};
 }
 export function toggleMineFinderFlag(state,index) {
   if (!valid(state,index) || state.revealed.includes(index)) return state;
