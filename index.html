@@ -206,6 +206,13 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
     <label>Maximum members
       <input id="roomMaxMembers" type="number" min="2" max="50" step="1" value="10" aria-label="Maximum members">
     </label>
+    <label>Room expires
+      <select id="roomExpiry" aria-label="Room expiry">
+        <option value="3600000">1 hour</option>
+        <option value="86400000" selected>24 hours</option>
+        <option value="604800000">7 days</option>
+      </select>
+    </label>
     <button id="roomCreate" class="pri" type="button">Create room</button>
     <p class="room-note">Public rooms can be joined by anyone who has the six-character room code. Private rooms with password verification are not enabled until a trusted server endpoint is configured. A password check inside the app would not be secure.</p>
   </section>
@@ -263,7 +270,7 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
    All three imports must use the exact same version number - if you ever change it, change all three together. */
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithCredential, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where, orderBy, startAt, endAt, limit, onSnapshot, getDocs, serverTimestamp, arrayUnion, arrayRemove, runTransaction } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where, orderBy, startAt, endAt, limit, onSnapshot, getDocs, serverTimestamp, arrayUnion, arrayRemove, runTransaction, Timestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import { normalizeRoomCode, validateRoomName, validateMemberLimit, generateRoomCode } from "./rooms-validation.mjs";
 import { createOnboardingController } from "./onboarding.js";
 import { getPermissionStatus, requestPermission, showPermissionSettings, askForNotificationsOnce } from "./permissions.js";
@@ -566,7 +573,7 @@ function openRooms() {
       $("#myRooms").replaceChildren(...(rooms.length
         ? rooms.map((room) => h("button", { class: "row", type: "button", onclick: () => openRoom(room.room_id) },
             h("div", { class: "av" }, "◉"),
-            h("div", {}, h("strong", {}, room.name), h("small", {}, room.status === "open" ? "Open · " + room.member_count + "/" + room.max_members + " members" : "Closed"))
+            h("div", {}, h("strong", {}, room.name), h("small", {}, room.status !== "open" ? "Closed" : ms(room.expires_at) <= Date.now() ? "Expired" : "Open · " + room.member_count + "/" + room.max_members + " members"))
           ))
         : [h("p", { class: "empty" }, "You have not joined any rooms yet.")]));
     },
@@ -581,6 +588,8 @@ async function createPublicRoom() {
   const nameCheck = validateRoomName(name);
   const maxMembers = Number($("#roomMaxMembers").value);
   const limitCheck = validateMemberLimit(maxMembers);
+  const expiryMs = Number($("#roomExpiry").value);
+  if (![3600000, 86400000, 604800000].includes(expiryMs)) return toast("Choose a valid room expiry.");
   if (!nameCheck.valid) return toast(nameCheck.message);
   if (!limitCheck.valid) return toast(limitCheck.message);
   const button = $("#roomCreate");
@@ -602,7 +611,7 @@ async function createPublicRoom() {
         tx.set(roomRef, {
           room_id: roomId, name, owner_id: me.uid, visibility: "public",
           max_members: maxMembers, member_count: memberCount, status: "open",
-          join_code: code, created_at: serverTimestamp()
+          join_code: code, expires_at: Timestamp.fromMillis(Date.now() + expiryMs), created_at: serverTimestamp()
         });
         tx.set(codeRef, { room_id: roomId, created_at: serverTimestamp() });
         tx.set(memberRef, { uid: me.uid, role: "owner", join_code: code, joined_at: serverTimestamp() });
@@ -655,6 +664,7 @@ async function joinRoomByCode() {
           room = roomSnap.data();
           if (memberSnap.exists()) result = { status: "already", roomId };
           else if (room.status !== "open") result = { status: "closed", roomId };
+          else if (ms(room.expires_at) <= Date.now()) result = { status: "expired", roomId };
           else if (room.visibility !== "public") result = { status: "private", roomId };
           else if (room.member_count >= room.max_members) result = { status: "full", roomId };
           else result = { status: "join", roomId };
@@ -677,6 +687,7 @@ async function joinRoomByCode() {
     if (outcome.status === "not-found") throw new Error("No room was found for that code.");
     if (outcome.status === "unavailable") throw new Error("This room is no longer available.");
     if (outcome.status === "closed") throw new Error("This room is closed.");
+    if (outcome.status === "expired") throw new Error("This room has expired.");
     if (outcome.status === "private") throw new Error("This room needs trusted-server password verification and is not available yet.");
     if (outcome.status === "full") throw new Error("This room is full.");
     $("#roomJoinCode").value = "";
@@ -698,11 +709,12 @@ async function openRoom(roomId) {
     const room = roomSnap.data();
     activeRoomId = roomId;
     $("#roomTitle").textContent = room.name;
-    $("#roomStatus").textContent = room.status === "open" ? room.member_count + "/" + room.max_members + " members" : "Closed";
+    const expired = ms(room.expires_at) <= Date.now();
+    $("#roomStatus").textContent = room.status !== "open" ? "Closed" : expired ? "Expired · " + room.member_count + "/" + room.max_members + " members" : room.member_count + "/" + room.max_members + " members";
     $("#roomCodeLabel").textContent = room.join_code || "Unavailable";
     $("#roomClose").hidden = room.owner_id !== me.uid || room.status !== "open";
-    $("#roomSend").disabled = room.status !== "open";
-    $("#roomText").disabled = room.status !== "open";
+    $("#roomSend").disabled = room.status !== "open" || expired;
+    $("#roomText").disabled = room.status !== "open" || expired;
     $("#roomMessages").replaceChildren();
     show("roomChat");
     roomViewUnsubs.push(onSnapshot(
@@ -828,7 +840,7 @@ $("#roomComposer").addEventListener("submit", async (event) => {
   } catch (error) {
     console.error("Room message failed:", error);
     toast(error && error.code === "permission-denied" ? "Only current room members can send messages in an open room." : "Message not sent. Try again.");
-  } finally { button.disabled = $("#roomStatus").textContent === "Closed"; }
+  } finally { button.disabled = $("#roomStatus").textContent === "Closed" || $("#roomStatus").textContent.startsWith("Expired"); }
 });
 
 
