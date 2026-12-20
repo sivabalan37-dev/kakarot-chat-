@@ -596,7 +596,7 @@ async function createPublicRoom() {
   button.disabled = true;
   try {
     let created = false;
-    let finalCode = "";
+    let finalCode = "", finalRoomId = "";
     for (let attempt = 0; attempt < 12 && !created; attempt++) {
       const code = generateRoomCode();
       const roomId = doc(collection(db, "rooms")).id;
@@ -605,7 +605,9 @@ async function createPublicRoom() {
       const memberRef = doc(db, "rooms", roomId, "members", me.uid);
       const indexRef = doc(db, "users", me.uid, "room_memberships", roomId);
       const memberCount = 1;
-      const ok = await runTransaction(db, async (tx) => {
+      let ok = false;
+      try {
+        ok = await runTransaction(db, async (tx) => {
         const codeSnap = await tx.get(codeRef);
         if (codeSnap.exists()) return false;
         tx.set(roomRef, {
@@ -617,13 +619,18 @@ async function createPublicRoom() {
         tx.set(memberRef, { uid: me.uid, role: "owner", join_code: code, joined_at: serverTimestamp() });
         tx.set(indexRef, { room_id: roomId, name, join_code: code, role: "owner", joined_at: serverTimestamp() });
         return true;
-      });
-      if (ok) { created = true; finalCode = code; }
+        });
+      } catch (error) {
+        // Existing code documents deny non-throttled lookups; treat that as a collision and retry.
+        if (error && error.code === "permission-denied" && attempt < 11) continue;
+        throw error;
+      }
+      if (ok) { created = true; finalCode = code; finalRoomId = roomId; }
     }
     if (!created) throw new Error("Could not generate a unique room code. Try again.");
     $("#roomName").value = "";
     toast("Room created. Share code " + finalCode + " with invited friends.");
-    openRoom((await getDoc(doc(db, "room_codes", finalCode))).data().room_id);
+    openRoom(finalRoomId);
   } catch (error) {
     console.error("Room creation failed:", error);
     toast(error && error.code === "permission-denied" ? "Room creation was blocked by Firestore rules. Deploy the updated firestore.rules file." : (error.message || "Could not create room."));
