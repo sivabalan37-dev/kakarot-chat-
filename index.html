@@ -36,6 +36,11 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
 .rd{color:var(--ki);font-style:normal}
 .del{display:none;margin-top:6px;padding:4px 10px}
 .sel .del{display:inline-block}
+.message-actions{display:none;gap:6px;flex-wrap:wrap;margin-top:6px}
+.sel .message-actions{display:flex}
+.message-actions button{font-size:12px;padding:5px 8px}
+.msg-edited{font-size:10px;color:var(--mut);margin-left:5px}
+#loadOlder{margin:4px auto 8px;max-width:220px;font-size:13px}
 #composer{display:flex;gap:8px;padding:10px 0 14px}#composer #text{min-width:0;flex:1}.attachment-image{display:block;max-width:220px;max-height:220px;border-radius:10px;margin-top:6px}.b a{color:var(--ki);text-decoration:none}.b a:hover{text-decoration:underline}
 .menu{position:relative}
 .menu summary{cursor:pointer;padding:8px 12px;list-style:none}
@@ -181,6 +186,7 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
       <div><button id="blk">Block user</button><button id="rep">Report user</button></div>
     </details>
   </header>
+  <button id="loadOlder" type="button" hidden>Load older messages</button>
   <div id="msgs"></div>
   <form id="composer"><button type="button" id="attachBtn" aria-label="Attach a file">＋</button><input id="fileInput" type="file" hidden accept="image/*,application/pdf,text/plain,audio/*,video/mp4,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip"><input id="text" placeholder="Type a message" autocomplete="off" maxlength="4000"><button id="sendBtn" class="pri">Send</button></form>
 </main>
@@ -275,11 +281,12 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
    All three imports must use the exact same version number - if you ever change it, change all three together. */
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithCredential, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where, orderBy, startAt, endAt, limit, onSnapshot, getDocs, serverTimestamp, arrayUnion, arrayRemove, runTransaction, Timestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where, orderBy, startAt, startAfter, endAt, limit, onSnapshot, getDocs, getDocs as readDocs, serverTimestamp, arrayUnion, arrayRemove, runTransaction, writeBatch, Timestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import { normalizeRoomCode, validateRoomName, validateMemberLimit, generateRoomCode } from "./rooms-validation.mjs";
+import { validateMessageText, validateAttachmentFile, sanitizeAttachmentName, canEditMessage } from "./chat-validation.mjs";
 import { createOnboardingController } from "./onboarding.js";
 import { getPermissionStatus, requestPermission, showPermissionSettings, askForNotificationsOnce } from "./permissions.js";
-import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
+import { getStorage, ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
 
 window.__kc = 1; // tells the safety net above that the app script started (so Firebase was downloaded)
 
@@ -1009,80 +1016,302 @@ $("#roomComposer").addEventListener("submit", async (event) => {
 
 
 /* ---------- Chat ---------- */
-function closeChat() { if (cur) cur.subs.forEach((f) => f()); cur = null; }
+function closeChat() {
+  if (cur) cur.subs.forEach((stop) => stop());
+  cur = null;
+  $("#loadOlder").hidden = true;
+  $("#loadOlder").disabled = false;
+  $("#loadOlder").textContent = "Load older messages";
+}
 
 async function openChat(p) {
   closeChat();
   const chat_id = cid(me.uid, p.user_id);
-  const c = (cur = { chat_id, p, exists: false, blocked: false, listening: false, subs: [] });
+  const c = (cur = {
+    chat_id, p, exists: false, blocked: false, listening: false, subs: [],
+    messages: new Map(), olderCursor: null, hasOlder: false, loadingOlder: false, initialized: false
+  });
   $("#who").replaceChildren(avatar(p), h("div", {}, h("strong", {}, p.username), h("small", { id: "st" })));
   $("#msgs").replaceChildren();
+  $("#loadOlder").hidden = true;
   $("#menu").open = false;
   show("chat");
   try {
-    const [cs, bs] = await Promise.all([getDoc(doc(db, "chats", chat_id)), getDoc(doc(db, "users", me.uid, "blocked", p.user_id))]);
+    const [cs, bs] = await Promise.all([
+      getDoc(doc(db, "chats", chat_id)),
+      getDoc(doc(db, "users", me.uid, "blocked", p.user_id))
+    ]);
     if (cur !== c) return;
     c.exists = cs.exists();
     setBlocked(bs.exists());
-    c.subs.push(onSnapshot(doc(db, "profiles", p.user_id), (s) => {
-      const d = s.data();
-      if (d && $("#st")) $("#st").textContent = d.status === "online" && Date.now() - ms(d.last_active_at) < 150000 ? "Online" : "Offline";
+    c.subs.push(onSnapshot(doc(db, "profiles", p.user_id), (snap) => {
+      const d = snap.data();
+      if (d && $("#st")) $("#st").textContent =
+        d.status === "online" && Date.now() - ms(d.last_active_at) < 150000 ? "Online" : "Offline";
     }));
-    if (c.exists) listen(c); // rules need the chat doc to exist before messages can be read
-  } catch { toast("Could not open this chat. Please try again."); }
+    if (c.exists) listen(c);
+  } catch (error) {
+    console.error("Could not open chat:", error);
+    toast("Could not open this chat. Please try again.");
+  }
+}
+
+function messageQuery(c, cursor = null) {
+  const constraints = [
+    where("chat_id", "==", c.chat_id),
+    orderBy("sent_at", "desc")
+  ];
+  if (cursor) constraints.push(startAfter(cursor));
+  constraints.push(limit(50));
+  return query(collection(db, "messages"), ...constraints);
 }
 
 function listen(c) {
   if (c.listening) return;
   c.listening = true;
-  c.subs.push(onSnapshot(query(collection(db, "messages"), where("chat_id", "==", c.chat_id)), (s) => renderMsgs(s, c)));
+  c.subs.push(onSnapshot(messageQuery(c), (snapshot) => {
+    if (cur !== c) return;
+    if (!c.initialized) {
+      c.initialized = true;
+      c.olderCursor = snapshot.docs.length ? snapshot.docs[snapshot.docs.length - 1] : null;
+      c.hasOlder = snapshot.docs.length === 50;
+    }
+    snapshot.docs.forEach((item) => {
+      c.messages.set(item.id, {
+        ref: item.ref,
+        ...item.data({ serverTimestamps: "estimate" })
+      });
+    });
+    updateOlderButton(c);
+    renderMsgs(c);
+  }, (error) => {
+    console.error("Message listener failed:", error);
+    toast("Could not load messages. Check your connection and Firestore indexes.");
+  }));
 }
 
-function renderMsgs(s, c) {
+function updateOlderButton(c) {
+  const button = $("#loadOlder");
+  button.hidden = !c.hasOlder;
+  button.disabled = c.loadingOlder;
+  button.textContent = c.loadingOlder ? "Loading…" : "Load older messages";
+}
+
+async function loadOlderMessages() {
+  const c = cur;
+  if (!c || !c.hasOlder || !c.olderCursor || c.loadingOlder) return;
+  c.loadingOlder = true;
+  updateOlderButton(c);
+  try {
+    const page = await getDocs(messageQuery(c, c.olderCursor));
+    if (cur !== c) return;
+    page.docs.forEach((item) => {
+      c.messages.set(item.id, {
+        ref: item.ref,
+        ...item.data({ serverTimestamps: "estimate" })
+      });
+    });
+    if (page.docs.length) c.olderCursor = page.docs[page.docs.length - 1];
+    c.hasOlder = page.docs.length === 50;
+    renderMsgs(c, true);
+  } catch (error) {
+    console.error("Could not load older messages:", error);
+    toast("Could not load older messages. Try again.");
+  } finally {
+    c.loadingOlder = false;
+    if (cur === c) updateOlderButton(c);
+  }
+}
+$("#loadOlder").onclick = loadOlderMessages;
+
+function renderMsgs(c, preservePosition = false) {
   if (cur !== c) return;
-  const box = $("#msgs"), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
-  const list = s.docs.map((d) => ({ ref: d.ref, ...d.data({ serverTimestamps: "estimate" }) }))
+  const box = $("#msgs");
+  const oldHeight = box.scrollHeight;
+  const oldTop = box.scrollTop;
+  const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  const list = [...c.messages.values()]
     .filter((m) => !(m.deleted_for || []).includes(me.uid))
     .sort((a, b) => ms(a.sent_at) - ms(b.sent_at));
   box.replaceChildren(...list.map(bubble));
-  if (atEnd) box.scrollTop = box.scrollHeight;
-  if (!document.hidden) list.filter((m) => m.receiver_id === me.uid && !m.read_at)
-    .forEach((m) => updateDoc(m.ref, { delivered_at: m.delivered_at || serverTimestamp(), read_at: serverTimestamp() }).catch(() => {}));
+  if (preservePosition) box.scrollTop = oldTop + (box.scrollHeight - oldHeight);
+  else if (atEnd) box.scrollTop = box.scrollHeight;
+
+  if (!document.hidden) {
+    list.filter((m) => m.receiver_id === me.uid && !m.read_at)
+      .forEach((m) => updateDoc(m.ref, {
+        delivered_at: m.delivered_at || serverTimestamp(),
+        read_at: serverTimestamp()
+      }).catch(() => {}));
+  }
+}
+
+function messageAction(label, handler, danger = false) {
+  return h("button", { type: "button", class: danger ? "danger" : "", onclick: (event) => {
+    event.stopPropagation();
+    handler();
+  } }, label);
 }
 
 function bubble(m) {
   const mine = m.sender_id === me.uid;
   let body;
-  if (m.attachment_url) {
+  if (m.deleted_for_all === true) {
+    body = h("i", {}, "This message was deleted");
+  } else if (m.attachment_url) {
     const label = m.attachment_name || m.text || "Open attachment";
     const link = h("a", { href: m.attachment_url, target: "_blank", rel: "noopener noreferrer" });
-    if ((m.attachment_type || "").startsWith("image/")) link.append(h("img", { class: "attachment-image", src: m.attachment_url, alt: label, loading: "lazy" }));
+    if ((m.attachment_type || "").startsWith("image/")) {
+      link.append(h("img", { class: "attachment-image", src: m.attachment_url, alt: label, loading: "lazy" }));
+    }
     link.append(h("span", {}, "📎 " + label));
     body = link;
   } else body = h("span", {}, m.text);
-  return h("div", { class: "b " + (mine ? "me" : "them"), onclick: (e) => e.currentTarget.classList.toggle("sel") },
-    body,
-    h("small", {}, clock(m.sent_at), mine ? h("i", { class: m.read_at ? "rd" : "" }, m.read_at || m.delivered_at ? " ✓✓" : " ✓") : null),
-    h("button", { class: "del", onclick: (e) => { e.stopPropagation(); updateDoc(m.ref, { deleted_for: arrayUnion(me.uid) }).catch(() => toast("Could not delete. Please try again.")); } }, "Delete for me"));
+
+  const stamp = h("small", {}, clock(m.sent_at),
+    mine ? h("i", { class: m.read_at ? "rd" : "" }, m.read_at || m.delivered_at ? " ✓✓" : " ✓") : null,
+    m.edited === true ? h("span", { class: "msg-edited" }, "edited") : null
+  );
+  const actions = [];
+  actions.push(messageAction("Delete for me", () => deleteMessageForMe(m)));
+  if (mine && m.deleted_for_all !== true) {
+    if (canEditMessage(m, me.uid, Date.now())) {
+      actions.push(messageAction("Edit message", () => editMessage(m)));
+    }
+    actions.push(messageAction("Delete for everyone", () => deleteMessageForEveryone(m), true));
+  }
+  return h("div", {
+    class: "b " + (mine ? "me" : "them"),
+    onclick: (event) => event.currentTarget.classList.toggle("sel")
+  }, body, stamp, h("div", { class: "message-actions" }, ...actions));
 }
 
-$("#composer").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const c = cur, inp = $("#text"), text = inp.value.trim();
-  if (!c || !text || c.blocked) return;
-  inp.value = "";
-  const now = serverTimestamp(), meta = { last_message_at: now, last_message_text: text.slice(0, 200) };
+async function editMessage(message) {
+  if (!cur || !canEditMessage(message, me.uid, Date.now())) {
+    return toast("This message can no longer be edited.");
+  }
+  const next = prompt("Edit your message:", message.text || "");
+  if (next === null) return;
+  const checked = validateMessageText(next);
+  if (!checked.valid) return toast(checked.message);
   try {
-    const chatRef = doc(db, "chats", c.chat_id), fresh = !c.exists;
-    if (fresh) {
-      await setDoc(chatRef, { chat_id: c.chat_id, participants: [me.uid, c.p.user_id].sort(), created_at: now, ...meta });
+    await updateDoc(message.ref, {
+      text: checked.value,
+      edited: true,
+      edited_at: serverTimestamp()
+    });
+  } catch (error) {
+    console.error("Edit message failed:", error);
+    toast(error && error.code === "permission-denied"
+      ? "Only the sender can edit a text message within 15 minutes."
+      : "Could not edit this message.");
+  }
+}
+
+async function deleteMessageForMe(message) {
+  try {
+    await updateDoc(message.ref, { deleted_for: arrayUnion(me.uid) });
+  } catch (error) {
+    console.error("Delete for me failed:", error);
+    toast("Could not delete this message for you.");
+  }
+}
+
+async function deleteMessageForEveryone(message) {
+  if (!cur || message.sender_id !== me.uid || message.deleted_for_all === true) return;
+  if (!confirm("Delete this message for everyone?")) return;
+  try {
+    if (message.attachment_url) {
+      const objectRef = storageRef(storage, message.attachment_path || message.attachment_url);
+      try {
+        await deleteObject(objectRef);
+      } catch (error) {
+        if (error && error.code !== "storage/object-not-found") throw error;
+      }
+    }
+    const batch = writeBatch(db);
+    batch.update(message.ref, {
+      text: "This message was deleted",
+      attachment_url: "",
+      attachment_name: "",
+      attachment_type: "",
+      attachment_size: 0,
+      attachment_path: "",
+      deleted_for_all: true,
+      deleted_at: serverTimestamp()
+    });
+    const chatRef = doc(db, "chats", cur.chat_id);
+    const chatSnap = await getDoc(chatRef);
+    if (chatSnap.exists() && ms(chatSnap.data().last_message_at) <= ms(message.sent_at)) {
+      batch.update(chatRef, {
+        last_message_at: serverTimestamp(),
+        last_message_text: "This message was deleted"
+      });
+    }
+    await batch.commit();
+  } catch (error) {
+    console.error("Delete for everyone failed:", error);
+    toast(error && error.code === "permission-denied"
+      ? "Only the sender can delete this message for everyone."
+      : "Could not delete this message for everyone.");
+  }
+}
+
+$("#composer").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const c = cur;
+  const input = $("#text");
+  const checked = validateMessageText(input.value);
+  if (!c || !checked.valid || c.blocked) {
+    if (c && !checked.valid) toast(checked.message);
+    return;
+  }
+  const text = checked.value;
+  input.value = "";
+  const now = serverTimestamp();
+  const meta = { last_message_at: now, last_message_text: text.slice(0, 200) };
+  const button = $("#sendBtn");
+  button.disabled = true;
+  try {
+    const chatRef = doc(db, "chats", c.chat_id);
+    const msgRef = doc(collection(db, "messages"));
+    const batch = writeBatch(db);
+    if (!c.exists) {
+      batch.set(chatRef, {
+        chat_id: c.chat_id,
+        participants: [me.uid, c.p.user_id].sort(),
+        created_at: now,
+        ...meta
+      });
+    } else {
+      batch.update(chatRef, meta);
+    }
+    batch.set(msgRef, {
+      message_id: msgRef.id,
+      chat_id: c.chat_id,
+      sender_id: me.uid,
+      receiver_id: c.p.user_id,
+      text,
+      attachment_url: "",
+      sent_at: now,
+      delivered_at: null,
+      read_at: null,
+      deleted_for: []
+    });
+    await batch.commit();
+    if (!c.exists) {
       c.exists = true;
       listen(c);
     }
-    const ref = doc(collection(db, "messages"));
-    await setDoc(ref, { message_id: ref.id, chat_id: c.chat_id, sender_id: me.uid, receiver_id: c.p.user_id, text, attachment_url: "", sent_at: now, delivered_at: null, read_at: null, deleted_for: [] });
-    if (!fresh) await updateDoc(chatRef, meta);
-  } catch { inp.value = text; toast("Message not sent. Check your connection and try again."); }
+  } catch (error) {
+    console.error("Send message failed:", error);
+    input.value = text;
+    toast(error && error.code === "permission-denied"
+      ? "Message blocked. Check whether either person has blocked the other."
+      : "Message not sent. Check your connection and try again.");
+  } finally {
+    button.disabled = false;
+  }
 });
 
 
