@@ -57,7 +57,7 @@ test("wall collision ends the game", () => {
 
 test("self collision ends the game", () => {
   const state = playingState({
-    snake: [{ x: 3, y: 3 }, { x: 3, y: 4 }, { x: 2, y: 4 }, { x: 2, y: 3 }, { x: 1, y: 3 }],
+    snake: [{ x: 3, y: 3 }, { x: 3, y: 4 }, { x: 4, y: 4 }, { x: 4, y: 3 }, { x: 5, y: 3 }],
     direction: { ...SNAKE_DIRECTIONS.right },
     food: { x: 10, y: 10 }
   });
