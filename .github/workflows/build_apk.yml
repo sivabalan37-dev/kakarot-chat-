@@ -31,7 +31,7 @@ jobs:
       - name: Prepare web files and bundle native bridges
         run: |
           mkdir -p www
-          cp index.html onboarding.js onboarding-validation.mjs rooms-validation.mjs chat-validation.mjs calls.js calls-validation.mjs permissions.js games.mjs snake-logic.mjs snake-game.mjs tic-tac-toe-logic.mjs tic-tac-toe-game.mjs www/
+          cp index.html onboarding.js onboarding-validation.mjs rooms-validation.mjs chat-validation.mjs calls.js calls-validation.mjs permissions.js games.mjs snake-logic.mjs snake-game.mjs tic-tac-toe-logic.mjs tic-tac-toe-game.mjs connect-four-logic.mjs connect-four-game.mjs www/
           cat > native-auth-entry.js <<'EOF'
           import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
           window.KCFirebaseAuthentication = FirebaseAuthentication;
@@ -188,6 +188,8 @@ jobs:
           node --check snake-game.mjs
           node --check tic-tac-toe-logic.mjs
           node --check tic-tac-toe-game.mjs
+          node --check connect-four-logic.mjs
+          node --check connect-four-game.mjs
           node --test tests/onboarding-validation.test.mjs tests/permissions.test.mjs tests/terms.test.mjs tests/rooms.test.mjs tests/chat.test.mjs tests/calls.test.mjs tests/games.test.mjs tests/snake.test.mjs tests/tic-tac-toe.test.mjs
           node <<'NODE'
           const fs = require('fs');
