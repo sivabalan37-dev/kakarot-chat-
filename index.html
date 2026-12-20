@@ -835,7 +835,6 @@ let mineFinderController = null;
 let sudokuController = null;
 let blockDropController = null;
 let paddleRallyController = null;
-let paddleRallyController = null;
 const cache = {};
 
 /* ---------- Login ---------- */
@@ -1090,7 +1089,9 @@ function selectGame(id) {
             ? "Playable now! Slide numbered tiles, combine equal values, and reach 2048."
             : game.id === "minesweeper"
               ? "Playable now! Use number clues to reveal safe cells and flag hidden mines."
-              : "Coming in an upcoming game module. This preview does not start a playable game yet.";
+              : game.id === "pong"
+                ? "Playable now! Two players share the device and race to seven points."
+                : "Coming in an upcoming game module. This preview does not start a playable game yet.";
   $("#gameDetail").hidden = false;
   $("#gamePlay").disabled = !playable;
   $("#gamePlay").textContent = game.id === "snake" ? "Play Snake"
@@ -1099,7 +1100,8 @@ function selectGame(id) {
         : game.id === "memory-match" ? "Play Memory Match"
           : game.id === "2048" ? "Play 2048"
             : game.id === "minesweeper" ? "Play Mine Finder"
-              : "Playable in a later module";
+              : game.id === "pong" ? "Play Paddle Rally"
+                : "Playable in a later module";
   renderGameCatalog();
 }
 
