@@ -627,27 +627,61 @@ async function joinRoomByCode() {
   button.disabled = true;
   try {
     const codeRef = doc(db, "room_codes", code);
-    const mapSnap = await getDoc(codeRef);
-    if (!mapSnap.exists()) throw new Error("No room was found for that code.");
-    const roomId = mapSnap.data().room_id;
-    const roomRef = doc(db, "rooms", roomId);
-    const memberRef = doc(db, "rooms", roomId, "members", me.uid);
-    const indexRef = doc(db, "users", me.uid, "room_memberships", roomId);
-    await runTransaction(db, async (tx) => {
-      const [roomSnap, memberSnap] = await Promise.all([tx.get(roomRef), tx.get(memberRef)]);
-      if (!roomSnap.exists()) throw new Error("This room is no longer available.");
-      const room = roomSnap.data();
-      if (memberSnap.exists()) return;
-      if (room.status !== "open") throw new Error("This room is closed.");
-      if (room.visibility !== "public") throw new Error("This room needs trusted-server password verification and is not available yet.");
-      if (room.member_count >= room.max_members) throw new Error("This room is full.");
-      tx.update(roomRef, { member_count: room.member_count + 1 });
-      tx.set(memberRef, { uid: me.uid, role: "member", join_code: code, joined_at: serverTimestamp() });
-      tx.set(indexRef, { room_id: roomId, name: room.name, join_code: code, role: "member", joined_at: serverTimestamp() });
+    const limitRef = doc(db, "users", me.uid, "room_join_limits", "default");
+    const outcome = await runTransaction(db, async (tx) => {
+      const [limitSnap, mapSnap] = await Promise.all([tx.get(limitRef), tx.get(codeRef)]);
+      const now = Date.now();
+      let attempts = 1;
+      let windowStartedAt = serverTimestamp();
+      if (limitSnap.exists()) {
+        const previous = limitSnap.data();
+        const elapsed = now - ms(previous.window_started_at);
+        if (elapsed < 10 * 60 * 1000) {
+          if (previous.attempts >= 5) throw new Error("Too many room-code attempts. Try again after the 10-minute limit resets.");
+          attempts = previous.attempts + 1;
+          windowStartedAt = previous.window_started_at;
+        }
+      }
+      let result = { status: "not-found", roomId: "" };
+      let roomRef = null, memberRef = null, indexRef = null, room = null;
+      if (mapSnap.exists()) {
+        const roomId = mapSnap.data().room_id;
+        roomRef = doc(db, "rooms", roomId);
+        memberRef = doc(db, "rooms", roomId, "members", me.uid);
+        indexRef = doc(db, "users", me.uid, "room_memberships", roomId);
+        const [roomSnap, memberSnap] = await Promise.all([tx.get(roomRef), tx.get(memberRef)]);
+        if (!roomSnap.exists()) result = { status: "unavailable", roomId };
+        else {
+          room = roomSnap.data();
+          if (memberSnap.exists()) result = { status: "already", roomId };
+          else if (room.status !== "open") result = { status: "closed", roomId };
+          else if (room.visibility !== "public") result = { status: "private", roomId };
+          else if (room.member_count >= room.max_members) result = { status: "full", roomId };
+          else result = { status: "join", roomId };
+        }
+      }
+      const limitData = {
+        attempts,
+        window_started_at: windowStartedAt,
+        last_attempt_at: serverTimestamp()
+      };
+      if (limitSnap.exists()) tx.update(limitRef, limitData);
+      else tx.set(limitRef, limitData);
+      if (result.status === "join") {
+        tx.update(roomRef, { member_count: room.member_count + 1 });
+        tx.set(memberRef, { uid: me.uid, role: "member", join_code: code, joined_at: serverTimestamp() });
+        tx.set(indexRef, { room_id: result.roomId, name: room.name, join_code: code, role: "member", joined_at: serverTimestamp() });
+      }
+      return result;
     });
+    if (outcome.status === "not-found") throw new Error("No room was found for that code.");
+    if (outcome.status === "unavailable") throw new Error("This room is no longer available.");
+    if (outcome.status === "closed") throw new Error("This room is closed.");
+    if (outcome.status === "private") throw new Error("This room needs trusted-server password verification and is not available yet.");
+    if (outcome.status === "full") throw new Error("This room is full.");
     $("#roomJoinCode").value = "";
-    toast("Joined room.");
-    openRoom(roomId);
+    toast(outcome.status === "already" ? "You are already a member of this room." : "Joined room.");
+    openRoom(outcome.roomId);
   } catch (error) {
     console.error("Room join failed:", error);
     toast(error && error.code === "permission-denied" ? "Join blocked by Firestore rules. Confirm the latest rules are deployed." : (error.message || "Could not join room."));
