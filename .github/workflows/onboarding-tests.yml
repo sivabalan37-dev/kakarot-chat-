@@ -11,8 +11,9 @@ on:
       - "chat-validation.mjs"
       - "calls.js"
       - "calls-validation.mjs"
+      - "tests/notifications.test.mjs"
+      - "tests/notifications-emulator.test.mjs"
       - "calls.js"
-      - "calls-validation.mjs"
       - "firestore.indexes.json"
       - "firebase.json"
       - "storage.rules"
@@ -26,6 +27,12 @@ on:
       - "onboarding.js"
       - "onboarding-validation.mjs"
       - "chat-validation.mjs"
+      - "calls.js"
+      - "calls-validation.mjs"
+      - "firestore.rules"
+      - "permissions.js"
+      - "tests/notifications.test.mjs"
+      - "tests/notifications-emulator.test.mjs"
       - "firestore.indexes.json"
       - "firebase.json"
       - "storage.rules"
@@ -70,6 +77,6 @@ jobs:
           NODE
           node --check /tmp/kakarot-inline.mjs
       - name: Run onboarding and permission tests
-        run: node --test tests/onboarding-validation.test.mjs tests/permissions.test.mjs tests/terms.test.mjs tests/rooms.test.mjs tests/chat.test.mjs tests/calls.test.mjs
+        run: node --test tests/onboarding-validation.test.mjs tests/permissions.test.mjs tests/terms.test.mjs tests/rooms.test.mjs tests/chat.test.mjs tests/calls.test.mjs tests/notifications.test.mjs
       - name: Run Rooms Firestore emulator integration tests
-        run: npx firebase emulators:exec --only firestore --project demo-kakarot-chat "node --test tests/rooms-emulator.test.mjs tests/chat-emulator.test.mjs tests/calls-emulator.test.mjs"
+        run: npx firebase emulators:exec --only firestore --project demo-kakarot-chat "node --test tests/rooms-emulator.test.mjs tests/chat-emulator.test.mjs tests/calls-emulator.test.mjs tests/notifications-emulator.test.mjs"
