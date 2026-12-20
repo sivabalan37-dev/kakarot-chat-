@@ -214,7 +214,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['room_id', 'created_at'])
         && getAfter(/databases/$(database)/documents/rooms/$(request.resource.data.room_id)).data.owner_id == request.auth.uid
         && getAfter(/databases/$(database)/documents/rooms/$(request.resource.data.room_id)).data.join_code == code
-        && getAfter(/databases/$(database)/documents/rooms/$(request.resource.data.room_id)).data.status == "open";
+        && getAfter(/databases/$(database)/documents/rooms/$(request.resource.data.room_id)).data.status == "open"
+        && getAfter(/databases/$(database)/documents/rooms/$(request.resource.data.room_id)).data.expires_at > request.time;
       allow update: if false;
       allow delete: if signedIn()
         && get(/databases/$(database)/documents/rooms/$(resource.data.room_id)).data.owner_id == request.auth.uid
@@ -229,7 +230,7 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly([
           'room_id', 'name', 'owner_id', 'visibility', 'max_members', 'member_count',
-          'status', 'join_code', 'created_at'
+          'status', 'join_code', 'expires_at', 'created_at'
         ])
         && request.resource.data.room_id == roomId
         && request.resource.data.owner_id == request.auth.uid
@@ -243,6 +244,8 @@ service cloud.firestore {
         && request.resource.data.member_count == 1
         && request.resource.data.status == "open"
         && request.resource.data.join_code.matches('^[A-HJ-NP-Z2-9]{6}$')
+        && request.resource.data.expires_at is timestamp
+        && request.resource.data.expires_at > request.time
         && request.resource.data.created_at == request.time
         && existsAfter(roomMemberPath(roomId, request.auth.uid))
         && getAfter(roomMemberPath(roomId, request.auth.uid)).data.role == "owner"
@@ -256,12 +259,14 @@ service cloud.firestore {
         && request.resource.data.visibility == resource.data.visibility
         && request.resource.data.max_members == resource.data.max_members
         && request.resource.data.join_code == resource.data.join_code
+        && request.resource.data.expires_at == resource.data.expires_at
         && (
           // New member: room count and member/index creation must commit atomically.
           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['member_count'])
             && request.resource.data.member_count == resource.data.member_count + 1
             && request.resource.data.member_count <= resource.data.max_members
             && resource.data.status == "open"
+            && resource.data.expires_at > request.time
             && existsAfter(roomMemberPath(roomId, request.auth.uid))
             && !exists(roomMemberPath(roomId, request.auth.uid))
             && getAfter(roomMemberPath(roomId, request.auth.uid)).data.join_code == resource.data.join_code
@@ -331,6 +336,7 @@ service cloud.firestore {
             (exists(/databases/$(database)/documents/rooms/$(roomId))
               && get(/databases/$(database)/documents/rooms/$(roomId)).data.status == "open"
               && get(/databases/$(database)/documents/rooms/$(roomId)).data.visibility == "public"
+              && get(/databases/$(database)/documents/rooms/$(roomId)).data.expires_at > request.time
               && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.member_count
                 == get(/databases/$(database)/documents/rooms/$(roomId)).data.member_count + 1
               && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.member_count
@@ -355,6 +361,7 @@ service cloud.firestore {
         allow read: if isRoomMember(roomId);
         allow create: if isRoomMember(roomId)
           && get(/databases/$(database)/documents/rooms/$(roomId)).data.status == "open"
+          && get(/databases/$(database)/documents/rooms/$(roomId)).data.expires_at > request.time
           && request.resource.data.keys().hasOnly(['message_id', 'sender_id', 'sender_name', 'text', 'sent_at'])
           && request.resource.data.message_id == messageId
           && request.resource.data.sender_id == request.auth.uid
