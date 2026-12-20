@@ -5,8 +5,14 @@ service cloud.firestore {
 
     function signedIn() { return request.auth != null; }
     function mine(uid) { return signedIn() && request.auth.uid == uid; }
-    function chatOf(id) { return get(/databases/$(database)/documents/chats/$(id)).data; }
+    function chatPath(id) {
+      return /databases/$(database)/documents/chats/$(id);
+    }
+    function chatOf(id) { return get(chatPath(id)).data; }
     function inChat(id) { return signedIn() && request.auth.uid in chatOf(id).participants; }
+    function inChatAfter(id) {
+      return signedIn() && request.auth.uid in getAfter(chatPath(id)).data.participants;
+    }
     function roomMemberPath(roomId, uid) {
       return /databases/$(database)/documents/rooms/$(roomId)/members/$(uid);
     }
@@ -168,43 +174,134 @@ service cloud.firestore {
     }
 
     match /chats/{chatId} {
-      allow get: if signedIn() && (resource == null || request.auth.uid in resource.data.participants);
+      allow get: if signedIn() && request.auth.uid in resource.data.participants;
       allow list: if signedIn() && request.auth.uid in resource.data.participants;
       allow create: if signedIn()
+        && request.resource.data.keys().hasAll(['chat_id', 'participants', 'created_at'])
+        && request.resource.data.keys().hasOnly([
+          'chat_id', 'participants', 'created_at', 'last_message_at', 'last_message_text'
+        ])
+        && request.resource.data.chat_id == chatId
+        && request.resource.data.participants is list
         && request.resource.data.participants.size() == 2
         && request.resource.data.participants[0] != request.resource.data.participants[1]
         && request.auth.uid in request.resource.data.participants
-        && chatId == request.resource.data.participants[0] + '_' + request.resource.data.participants[1];
+        && chatId == request.resource.data.participants[0] + '_' + request.resource.data.participants[1]
+        && request.resource.data.created_at == request.time
+        && (
+          !('last_message_at' in request.resource.data)
+          || (request.resource.data.last_message_at == request.time
+            && request.resource.data.last_message_text is string
+            && request.resource.data.last_message_text.size() <= 200)
+        );
       allow update: if signedIn()
         && request.auth.uid in resource.data.participants
         && request.resource.data.participants == resource.data.participants
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['last_message_at', 'last_message_text']);
+        && request.resource.data.chat_id == resource.data.chat_id
+        && request.resource.data.created_at == resource.data.created_at
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['last_message_at', 'last_message_text'])
+        && request.resource.data.last_message_at == request.time
+        && request.resource.data.last_message_text is string
+        && request.resource.data.last_message_text.size() <= 200;
+      allow delete: if false;
 
-      // Room-independent one-to-one messages retain their existing access model.
       match /{document=**} { allow read, write: if false; }
     }
 
     match /messages/{messageId} {
       allow read: if inChat(resource.data.chat_id);
-      allow create: if inChat(request.resource.data.chat_id)
+
+      allow create: if inChatAfter(request.resource.data.chat_id)
+        && request.resource.data.keys().hasAll([
+          'message_id', 'chat_id', 'sender_id', 'receiver_id', 'text',
+          'attachment_url', 'sent_at', 'delivered_at', 'read_at', 'deleted_for'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'message_id', 'chat_id', 'sender_id', 'receiver_id', 'text',
+          'attachment_url', 'attachment_path', 'attachment_name', 'attachment_type',
+          'attachment_size', 'sent_at', 'delivered_at', 'read_at', 'deleted_for'
+        ])
         && request.resource.data.message_id == messageId
         && request.resource.data.sender_id == request.auth.uid
         && request.resource.data.receiver_id != request.auth.uid
-        && request.resource.data.receiver_id in chatOf(request.resource.data.chat_id).participants
+        && request.resource.data.receiver_id in getAfter(chatPath(request.resource.data.chat_id)).data.participants
         && request.resource.data.text is string
+        && request.resource.data.text.size() >= 1
         && request.resource.data.text.size() <= 4000
         && request.resource.data.attachment_url is string
         && request.resource.data.attachment_url.size() <= 2048
-        && request.resource.data.deleted_for == []
-        && request.resource.data.read_at == null
+        && request.resource.data.sent_at == request.time
         && request.resource.data.delivered_at == null
-        && !exists(/databases/$(database)/documents/users/$(request.resource.data.receiver_id)/blocked/$(request.auth.uid));
-      allow update: if inChat(resource.data.chat_id)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['delivered_at', 'read_at', 'deleted_for'])
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['delivered_at', 'read_at'])
-            || request.auth.uid == resource.data.receiver_id)
-        && request.resource.data.deleted_for.toSet().difference(resource.data.deleted_for.toSet()).hasOnly([request.auth.uid])
-        && resource.data.deleted_for.toSet().difference(request.resource.data.deleted_for.toSet()).hasOnly([request.auth.uid]);
+        && request.resource.data.read_at == null
+        && request.resource.data.deleted_for == []
+        && !exists(/databases/$(database)/documents/users/$(request.resource.data.receiver_id)/blocked/$(request.auth.uid))
+        && !exists(/databases/$(database)/documents/users/$(request.auth.uid)/blocked/$(request.resource.data.receiver_id))
+        && (
+          request.resource.data.attachment_url == ""
+          || (
+            request.resource.data.keys().hasAll([
+              'attachment_path', 'attachment_name', 'attachment_type', 'attachment_size'
+            ])
+            && request.resource.data.attachment_path is string
+            && request.resource.data.attachment_path.matches(
+              '^chat_uploads/' + request.resource.data.chat_id + '/' + request.auth.uid + '/[^/]+$'
+            )
+            && request.resource.data.attachment_name is string
+            && request.resource.data.attachment_name.size() >= 1
+            && request.resource.data.attachment_name.size() <= 100
+            && request.resource.data.attachment_type is string
+            && request.resource.data.attachment_type.size() <= 120
+            && request.resource.data.attachment_size is int
+            && request.resource.data.attachment_size > 0
+            && request.resource.data.attachment_size <= 15 * 1024 * 1024
+            && request.resource.data.attachment_url.matches('^https://firebasestorage\\.googleapis\\.com/.*$')
+          )
+        );
+
+      allow update: if inChat(resource.data.chat_id) && (
+        // Only the receiver may set delivery/read timestamps, and only once.
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['delivered_at', 'read_at'])
+          && request.auth.uid == resource.data.receiver_id
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['delivered_at'])
+            || (resource.data.delivered_at == null && request.resource.data.delivered_at == request.time))
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['read_at'])
+            || (resource.data.read_at == null && request.resource.data.read_at == request.time)))
+        ||
+        // A participant may hide a message only from their own account.
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleted_for'])
+          && request.resource.data.deleted_for is list
+          && request.resource.data.deleted_for.toSet().difference(resource.data.deleted_for.toSet()).hasOnly([request.auth.uid])
+          && resource.data.deleted_for.toSet().difference(request.resource.data.deleted_for.toSet()).size() == 0)
+        ||
+        // Sender can edit text-only messages for 15 minutes after sending.
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'edited', 'edited_at'])
+          && request.auth.uid == resource.data.sender_id
+          && resource.data.attachment_url == ""
+          && resource.data.deleted_for_all != true
+          && request.time <= resource.data.sent_at + duration.value(15, 'm')
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1
+          && request.resource.data.text.size() <= 4000
+          && request.resource.data.edited == true
+          && request.resource.data.edited_at == request.time)
+        ||
+        // Sender can delete a message for everyone; attachment metadata is cleared too.
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'text', 'attachment_url', 'attachment_path', 'attachment_name',
+            'attachment_type', 'attachment_size', 'deleted_for_all', 'deleted_at'
+          ])
+          && request.auth.uid == resource.data.sender_id
+          && resource.data.deleted_for_all != true
+          && request.resource.data.deleted_for_all == true
+          && request.resource.data.deleted_at == request.time
+          && request.resource.data.text == "This message was deleted"
+          && request.resource.data.attachment_url == ""
+          && request.resource.data.attachment_path == ""
+          && request.resource.data.attachment_name == ""
+          && request.resource.data.attachment_type == ""
+          && request.resource.data.attachment_size == 0)
+      );
+
       allow delete: if false;
     }
 
