@@ -426,7 +426,7 @@ async function onUser(u) {
       username: me.username,
       requestMedia: requestCallMedia,
       onChange: renderCallState,
-      firestore: { doc, collection, query, where, limit, onSnapshot, setDoc, updateDoc, addDoc, serverTimestamp }
+      firestore: { doc, collection, query, where, limit, onSnapshot, setDoc, updateDoc, addDoc, getDocs, writeBatch, serverTimestamp }
     });
     await onboarding.start(u, profileData);
   } catch (error) {
