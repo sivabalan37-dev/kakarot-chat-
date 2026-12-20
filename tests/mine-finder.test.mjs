@@ -29,7 +29,7 @@ test("a mine reveal ends the game and reveals the selected mine",()=>{
 test("cannot reveal flagged, already revealed, invalid or terminal cells",()=>{
  const s={...safeState(),flagged:[1],revealed:[2]};
  assert.equal(revealMineFinderCell(s,1),s);assert.equal(revealMineFinderCell(s,2),s);assert.equal(revealMineFinderCell(s,-1),s);
- assert.equal(revealMineFinderCell({...s,status:"lost"},3),null===null?{...s,status:"lost"}:s);
+ const terminal={...s,status:"lost"};assert.equal(revealMineFinderCell(terminal,3),terminal);
 });
 test("Mine Finder is catalogued and connected to its app screen",()=>{
  const app=readFileSync(new URL("../index.html",import.meta.url),"utf8");
