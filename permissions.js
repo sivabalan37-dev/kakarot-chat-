@@ -4,10 +4,18 @@ const RATIONALES = {
   notifications: { title: "Turn on notifications?", reason: "Get alerts for new messages, room invites and game invites." }
 };
 
-function nativePlugin(name) {
+async function nativePlugin(name) {
   const cap = window.Capacitor;
-  return cap && cap.isNativePlatform && cap.isNativePlatform() && cap.isPluginAvailable(name)
-    ? cap.Plugins[name] : null;
+  if (!cap || !cap.isNativePlatform || !cap.isNativePlatform()) return null;
+  try {
+    // Capacitor 7 plugins must be imported through their package entry points.
+    // The Android build creates this local bundle; web builds never need it.
+    if (!window.KCPermissionPlugins) await import("./native-permissions.js");
+  } catch (error) {
+    console.warn("Native permission plugin bundle unavailable:", error);
+  }
+  const plugins = window.KCPermissionPlugins || cap.Plugins || {};
+  return plugins[name] || null;
 }
 
 function explainPermission(name) {
@@ -51,18 +59,18 @@ async function browserStatus(name) {
 
 async function status(name) {
   if (name === "camera" || name === "microphone") {
-    const plugin = nativePlugin("Camera");
+    const plugin = await nativePlugin("Camera");
     if (name === "camera" && plugin && plugin.checkPermissions) {
       const p = await plugin.checkPermissions();
       return p.camera || p.photos || "unknown";
     }
-    const p = nativePlugin("Microphone");
+    const p = await nativePlugin("Microphone");
     if (name === "microphone" && p && p.checkPermissions) {
       const result = await p.checkPermissions();
       return result.microphone || result.audio || "unknown";
     }
   }
-  const push = nativePlugin("PushNotifications");
+  const push = await nativePlugin("PushNotifications");
   if (name === "notifications" && push && push.checkPermissions) {
     const p = await push.checkPermissions();
     return p.receive || "unknown";
@@ -71,13 +79,9 @@ async function status(name) {
 }
 
 async function openSettings() {
-  const app = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
-  if (app && app.openUrl) {
-    await app.openUrl({ url: "app-settings:" });
-    return;
-  }
-  const message = "Open your browser or phone Settings, find Kakarot Chat (or this website), and allow the permission there.";
-  window.alert(message);
+  // Capacitor App has no cross-platform open-settings method. Give accurate
+  // manual directions instead of calling a nonexistent plugin API.
+  window.alert("Open your phone Settings → Apps → Kakarot Chat → Permissions, then allow the permission. For the website, open your browser's site settings.");
 }
 
 async function request(name) {
@@ -94,7 +98,7 @@ async function request(name) {
     }
 
     const pluginName = name === "camera" ? "Camera" : "Microphone";
-    const plugin = nativePlugin(pluginName);
+    const plugin = await nativePlugin(pluginName);
     if (plugin && plugin.requestPermissions) {
       const result = await plugin.requestPermissions();
       return result[name] || result.camera || result.microphone || "unknown";
