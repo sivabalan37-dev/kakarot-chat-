@@ -245,7 +245,7 @@ service cloud.firestore {
         && request.resource.data.status == "open"
         && request.resource.data.join_code.matches('^[A-HJ-NP-Z2-9]{6}$')
         && request.resource.data.expires_at is timestamp
-        && request.resource.data.expires_at >= request.time + duration.value(1, 'h')
+        && request.resource.data.expires_at >= request.time + duration.value(59, 'm')
         && request.resource.data.expires_at <= request.time + duration.value(7, 'd')
         && request.resource.data.created_at == request.time
         && existsAfter(roomMemberPath(roomId, request.auth.uid))
