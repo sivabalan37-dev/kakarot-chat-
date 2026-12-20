@@ -92,6 +92,29 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
 .call-actions .danger{background:#3a1821}
 .call-dialog audio{display:none}
 @media(max-width:420px){.call-videos{grid-template-columns:1fr}.call-videos video{max-height:220px}}
+/* Module 10 — game library shell */
+.games-content{min-height:0;flex:1;overflow:auto;padding:0 0 18px;overscroll-behavior:contain}
+.games-hero{background:linear-gradient(135deg,#17234a,#13213a);border:1px solid var(--line);border-radius:16px;padding:16px;margin:8px 0 12px}
+.games-hero strong{font-size:20px;color:var(--orange)}
+.games-hero p{margin:5px 0 0;color:#d5ddf5;font-size:14px}
+.game-filters{display:flex;gap:8px;overflow-x:auto;padding:10px 0}
+.game-filters button{white-space:nowrap;padding:7px 12px;font-size:13px}
+.game-filters button[aria-pressed="true"]{border-color:var(--orange);color:var(--orange);font-weight:700}
+.game-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:4px 0 12px}
+.game-card{min-height:118px;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:12px;overflow:hidden}
+.game-card[aria-pressed="true"]{border-color:var(--ki);box-shadow:0 0 0 1px var(--ki) inset}
+.game-icon{font-size:27px;line-height:1.2}
+.game-card strong{font-size:15px}
+.game-card small{white-space:normal;line-height:1.3}
+.game-genre{font-size:11px;color:var(--orange);text-transform:uppercase;letter-spacing:.6px}
+.game-detail{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:15px;margin:8px 0 16px}
+.game-detail-top{display:flex;gap:12px;align-items:center}
+.game-detail-icon{font-size:36px}
+.game-detail h2{font-size:20px;margin:0}
+.game-detail p{color:#d5ddf5;line-height:1.5}
+.game-status{color:var(--mut);font-size:13px}
+.games-note{font-size:12px;line-height:1.45;color:var(--mut);margin:12px 2px}
+@media(max-width:360px){.game-grid{grid-template-columns:1fr}.game-card{min-height:100px}}
 </style>
 </head>
 <body>
@@ -185,10 +208,35 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
 </main>
 
 <main id="home" class="screen" hidden>
-  <header><b>Kakarot Chat</b><button id="roomsOpen" type="button">Rooms</button><button id="bell" class="plain" aria-label="Open notifications">🔔<span id="notificationBadge" class="notification-badge" hidden>0</span></button><button id="me" class="plain" aria-label="Your profile"></button></header>
+  <header><b>Kakarot Chat</b><button id="roomsOpen" type="button">Rooms</button><button id="gamesOpen" type="button">Games</button><button id="bell" class="plain" aria-label="Open notifications">🔔<span id="notificationBadge" class="notification-badge" hidden>0</span></button><button id="me" class="plain" aria-label="Your profile"></button></header>
   <input id="q" type="search" placeholder="Search by username or full email" autocomplete="off">
   <div id="results"></div>
   <div id="list"></div>
+</main>
+
+<main id="games" class="screen" hidden>
+  <header><button id="gamesBack" type="button" aria-label="Back to chats">←</button><b>Game Library</b><small>13 classics</small></header>
+  <div class="games-content">
+    <section class="games-hero">
+      <strong>Pick your next challenge</strong>
+      <p>Browse arcade, puzzle, board, and card games. Games will become playable as their individual modules are added.</p>
+    </section>
+    <input id="gameSearch" type="search" placeholder="Search games" autocomplete="off" aria-label="Search games">
+    <div class="game-filters" role="group" aria-label="Filter games">
+      <button id="gameFilterAll" type="button" aria-pressed="true">All games</button>
+      <button id="gameFilterSolo" type="button" aria-pressed="false">Solo</button>
+      <button id="gameFilterMulti" type="button" aria-pressed="false">2-player</button>
+    </div>
+    <div id="gameCatalog" class="game-grid" aria-label="Game list"></div>
+    <p id="gameEmpty" class="empty" hidden>No games match this search.</p>
+    <section id="gameDetail" class="game-detail" hidden aria-live="polite">
+      <div class="game-detail-top"><span id="gameDetailIcon" class="game-detail-icon" aria-hidden="true"></span><div><h2 id="gameDetailTitle"></h2><small id="gameDetailMeta"></small></div></div>
+      <p id="gameDetailDescription"></p>
+      <p id="gameDetailStatus" class="game-status">This game is planned for an upcoming game module.</p>
+      <button id="gamePlay" type="button" disabled>Playable in a later module</button>
+    </section>
+    <p class="games-note">Game progress and multiplayer invitations are not connected yet. Your chats, rooms, calls, and account data are unchanged when you open this library.</p>
+  </div>
 </main>
 
 <dialog id="notificationDialog" class="call-dialog" aria-labelledby="notificationTitle">
@@ -327,6 +375,7 @@ import { validateMessageText, validateAttachmentFile, sanitizeAttachmentName, ca
 import { createOnboardingController } from "./onboarding.js";
 import { getPermissionStatus, requestPermission, showPermissionSettings, askForNotificationsOnce, requestCallMedia } from "./permissions.js";
 import { createCallsController } from "./calls.js";
+import { filterGames, getGameById } from "./games.mjs";
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
 
 window.__kc = 1; // tells the safety net above that the app script started (so Firebase was downloaded)
@@ -373,6 +422,8 @@ let roomListUnsub = null, roomViewUnsubs = [], activeRoomId = null;
 let callsController = null;
 let notificationUnsub = null;
 let notificationItems = [];
+let gameFilter = "all";
+let selectedGameId = null;
 const cache = {};
 
 /* ---------- Login ---------- */
@@ -558,6 +609,54 @@ function enterHome() {
   }).catch((error) => console.error("Notification permission setup failed:", error));
 }
 
+function renderGameCatalog() {
+  const matches = filterGames($("#gameSearch").value, gameFilter);
+  $("#gameCatalog").replaceChildren(...matches.map((game) => h("button", {
+    type: "button",
+    class: "game-card" + (selectedGameId === game.id ? " selected" : ""),
+    "aria-pressed": String(selectedGameId === game.id),
+    onclick: () => selectGame(game.id)
+  },
+    h("span", { class: "game-icon", "aria-hidden": "true" }, game.icon),
+    h("span", { class: "game-genre" }, game.genre),
+    h("strong", {}, game.title),
+    h("small", {}, game.players)
+  )));
+  $("#gameEmpty").hidden = matches.length !== 0;
+}
+
+function selectGame(id) {
+  const game = getGameById(id);
+  if (!game) return;
+  selectedGameId = game.id;
+  $("#gameDetailIcon").textContent = game.icon;
+  $("#gameDetailTitle").textContent = game.title;
+  $("#gameDetailMeta").textContent = game.genre + " · " + game.players;
+  $("#gameDetailDescription").textContent = game.description;
+  $("#gameDetailStatus").textContent = "Coming in an upcoming game module. This preview does not start a playable game yet.";
+  $("#gameDetail").hidden = false;
+  $("#gamePlay").disabled = true;
+  $("#gamePlay").textContent = "Playable in a later module";
+  renderGameCatalog();
+}
+
+function setGameFilter(mode) {
+  gameFilter = ["all", "solo", "multiplayer"].includes(mode) ? mode : "all";
+  $("#gameFilterAll").setAttribute("aria-pressed", String(gameFilter === "all"));
+  $("#gameFilterSolo").setAttribute("aria-pressed", String(gameFilter === "solo"));
+  $("#gameFilterMulti").setAttribute("aria-pressed", String(gameFilter === "multiplayer"));
+  renderGameCatalog();
+}
+
+function openGames() {
+  gameFilter = "all";
+  selectedGameId = null;
+  $("#gameSearch").value = "";
+  $("#gameDetail").hidden = true;
+  setGameFilter("all");
+  show("games");
+}
+
 const onboarding = createOnboardingController({
   db,
   $,
@@ -632,6 +731,12 @@ $("#me").onclick = () => {
 $("#pback").onclick = () => show("home");
 $("#roomsBack").onclick = () => show("home");
 $("#roomsOpen").onclick = openRooms;
+$("#gamesOpen").onclick = openGames;
+$("#gamesBack").onclick = () => show("home");
+$("#gameSearch").addEventListener("input", renderGameCatalog);
+$("#gameFilterAll").onclick = () => setGameFilter("all");
+$("#gameFilterSolo").onclick = () => setGameFilter("solo");
+$("#gameFilterMulti").onclick = () => setGameFilter("multiplayer");
 $("#roomChatBack").onclick = () => { stopRoomViewSubscriptions(); show("rooms"); };
 $("#openSettings").onclick = async () => {
   show("settings");
