@@ -79,7 +79,20 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
 .primer-item strong{display:block}
 @media(max-width:420px){.onboard{padding:14px 12px}.onboard-card{padding:16px}.onboard h2{font-size:21px}.terms-scroll{height:50dvh}}
 
-.room-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}.room-grid{display:grid;gap:10px}.room-inline{display:flex;gap:8px;align-items:center}.room-inline>*{min-width:0;flex:1}.room-section{border-top:1px solid var(--line);padding:12px 0}.room-code{font-size:20px;letter-spacing:3px;color:var(--orange);font-weight:800}.room-members{display:grid;gap:8px}.room-member{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.room-member>span:first-child{flex:1}.room-messages{flex:1;min-height:160px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:12px 0}.room-message{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 12px;max-width:90%;overflow-wrap:anywhere}.room-message.mine{align-self:flex-end;background:var(--blue)}.room-message small{font-size:11px;margin-top:3px}.room-note{color:var(--mut);font-size:13px;line-height:1.45}.room-actions{display:flex;gap:8px;flex-wrap:wrap}.room-actions button{flex:1}.danger{border-color:#a44;color:#ffaaa5}.permission-list{display:grid;gap:12px;padding:12px 0}.permission-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px}.permission-row>div{min-width:0}.permission-row small{white-space:normal;margin-top:3px}.permission-dialog{width:min(90vw,420px);background:var(--panel);color:var(--tx);border:1px solid var(--line);border-radius:16px;padding:20px}.permission-dialog::backdrop{background:#000a}.permission-dialog p{color:#d5ddf5;line-height:1.5}.permission-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}@media(max-width:420px){.permission-row{align-items:flex-start;flex-direction:column}.permission-row button{width:100%}}\n</style>
+.room-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}.room-grid{display:grid;gap:10px}.room-inline{display:flex;gap:8px;align-items:center}.room-inline>*{min-width:0;flex:1}.room-section{border-top:1px solid var(--line);padding:12px 0}.room-code{font-size:20px;letter-spacing:3px;color:var(--orange);font-weight:800}.room-members{display:grid;gap:8px}.room-member{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.room-member>span:first-child{flex:1}.room-messages{flex:1;min-height:160px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:12px 0}.room-message{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 12px;max-width:90%;overflow-wrap:anywhere}.room-message.mine{align-self:flex-end;background:var(--blue)}.room-message small{font-size:11px;margin-top:3px}.room-note{color:var(--mut);font-size:13px;line-height:1.45}.room-actions{display:flex;gap:8px;flex-wrap:wrap}.room-actions button{flex:1}.danger{border-color:#a44;color:#ffaaa5}.permission-list{display:grid;gap:12px;padding:12px 0}.permission-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px}.permission-row>div{min-width:0}.permission-row small{white-space:normal;margin-top:3px}.permission-dialog{width:min(90vw,420px);background:var(--panel);color:var(--tx);border:1px solid var(--line);border-radius:16px;padding:20px}.permission-dialog::backdrop{background:#000a}.permission-dialog p{color:#d5ddf5;line-height:1.5}.permission-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}@media(max-width:420px){.permission-row{align-items:flex-start;flex-direction:column}.permission-row button{width:100%}}\n/* Module 7 — private one-to-one call UI */
+.call-action{padding:7px 10px;font-size:14px;flex:none}
+.call-dialog{width:min(94vw,540px);max-height:92dvh;overflow:auto;background:var(--panel);color:var(--tx);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 20px 60px #0009}
+.call-dialog::backdrop{background:#000b}
+.call-dialog h2{margin:0 0 5px;font-size:21px}
+.call-dialog p{color:#d5ddf5;margin:8px 0 14px}
+.call-videos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.call-videos video{width:100%;max-height:280px;min-height:100px;object-fit:cover;background:#050914;border-radius:12px}
+.call-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+.call-actions button{flex:1;min-width:105px}
+.call-actions .danger{background:#3a1821}
+.call-dialog audio{display:none}
+@media(max-width:420px){.call-videos{grid-template-columns:1fr}.call-videos video{max-height:220px}}
+</style>
 </head>
 <body>
 <main id="splash" class="screen"><div class="logo">Kakarot Chat</div><small id="slow" hidden>Connecting…</small></main>
@@ -182,6 +195,8 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
   <header>
     <button id="back" aria-label="Back to chats">←</button>
     <div id="who"></div>
+    <button id="voiceCall" class="call-action" type="button" aria-label="Start voice call" disabled>📞</button>
+    <button id="videoCall" class="call-action" type="button" aria-label="Start video call" disabled>🎥</button>
     <details id="menu" class="menu"><summary aria-label="More">⋮</summary>
       <div><button id="blk">Block user</button><button id="rep">Report user</button></div>
     </details>
@@ -190,6 +205,23 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
   <div id="msgs"></div>
   <form id="composer"><button type="button" id="attachBtn" aria-label="Attach a file">＋</button><input id="fileInput" type="file" hidden accept="image/*,application/pdf,text/plain,audio/*,video/mp4,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip"><input id="text" placeholder="Type a message" autocomplete="off" maxlength="4000"><button id="sendBtn" class="pri">Send</button></form>
 </main>
+
+<dialog id="callDialog" class="call-dialog" aria-labelledby="callTitle">
+  <h2 id="callTitle">Kakarot call</h2>
+  <p id="callStatus" role="status" aria-live="polite">Preparing call…</p>
+  <div id="callVideos" class="call-videos" hidden>
+    <video id="remoteVideo" autoplay playsinline></video>
+    <video id="localVideo" autoplay muted playsinline></video>
+  </div>
+  <audio id="remoteAudio" autoplay></audio>
+  <div class="call-actions">
+    <button id="callAccept" class="pri" type="button" hidden>Accept</button>
+    <button id="callDecline" class="danger" type="button" hidden>Decline</button>
+    <button id="callMute" type="button" hidden>Mute microphone</button>
+    <button id="callCamera" type="button" hidden>Turn camera off</button>
+    <button id="callHangup" class="danger" type="button" hidden>End call</button>
+  </div>
+</dialog>
 
 <main id="profile" class="screen" hidden>
   <header><button id="pback" aria-label="Back to chats">←</button><b>Profile</b></header>
@@ -285,7 +317,8 @@ import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collec
 import { normalizeRoomCode, validateRoomName, validateMemberLimit, generateRoomCode } from "./rooms-validation.mjs";
 import { validateMessageText, validateAttachmentFile, sanitizeAttachmentName, canEditMessage } from "./chat-validation.mjs";
 import { createOnboardingController } from "./onboarding.js";
-import { getPermissionStatus, requestPermission, showPermissionSettings, askForNotificationsOnce } from "./permissions.js";
+import { getPermissionStatus, requestPermission, showPermissionSettings, askForNotificationsOnce, requestCallMedia } from "./permissions.js";
+import { createCallsController } from "./calls.js";
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
 
 window.__kc = 1; // tells the safety net above that the app script started (so Firebase was downloaded)
@@ -329,6 +362,7 @@ const row = (p, sub, fn) => h("button", { class: "row", onclick: fn }, avatar(p)
 
 let me = null, unsubs = [], beat = 0, cur = null;
 let roomListUnsub = null, roomViewUnsubs = [], activeRoomId = null;
+let callsController = null;
 const cache = {};
 
 /* ---------- Login ---------- */
@@ -371,9 +405,14 @@ $("#go").onclick = $("#retry").onclick = login;
 
 // Runs on every app open (and on login/logout). Existing Firebase account IDs and chat records are preserved.
 async function onUser(u) {
+  if (callsController) {
+    await callsController.hangup("Account changed").catch(() => {});
+    callsController.destroy();
+    callsController = null;
+  }
   unsubs.forEach((f) => f()); unsubs = []; clearInterval(beat); closeChat(); stopRoomSubscriptions();
   onboarding.reset();
-  if (!u) { me = null; return show("login"); }
+  if (!u) { me = null; $("#callDialog").close(); return show("login"); }
   me = { uid: u.uid, email: u.email || "", username: "", profile_photo: u.photoURL || "" };
   try {
     const profileData = await ensureProfile(u);
@@ -381,6 +420,14 @@ async function onUser(u) {
     me.username = profileData.username || "";
     me.profile_photo = profileData.profile_photo || me.profile_photo;
     $("#me").replaceChildren(avatar(me));
+    callsController = createCallsController({
+      db,
+      uid: me.uid,
+      username: me.username,
+      requestMedia: requestCallMedia,
+      onChange: renderCallState,
+      firestore: { doc, collection, query, where, limit, onSnapshot, setDoc, updateDoc, addDoc, serverTimestamp }
+    });
     await onboarding.start(u, profileData);
   } catch (error) {
     console.error("Onboarding/profile startup failed:", error);
@@ -444,6 +491,7 @@ function enterHome() {
   presence("online");
   beat = setInterval(() => presence("online"), 60000);
   watchChats();
+  callsController?.start();
   enablePush(false);
   askForNotificationsOnce().then((result) => {
     if (result === "granted") enablePush(false);
@@ -1388,10 +1436,97 @@ fileInput.addEventListener("change", async () => {
 
 $("#back").onclick = () => { closeChat(); show("home"); };
 
+function renderCallState(state) {
+  const dialog = $("#callDialog");
+  if (!state || state.stage === "idle" || state.stage === "ended") {
+    if (dialog.open) dialog.close();
+    $("#remoteVideo").srcObject = null;
+    $("#localVideo").srcObject = null;
+    $("#remoteAudio").srcObject = null;
+    if (state && state.message) toast(state.message);
+    return;
+  }
+
+  const peerName = state.peer && state.peer.username ? state.peer.username : "your contact";
+  $("#callDialog").dataset.callId = state.callId || "";
+  $("#callTitle").textContent = state.direction === "incoming"
+    ? "Call from " + peerName
+    : "Call with " + peerName;
+  $("#callStatus").textContent = state.message || (
+    state.stage === "incoming" ? "Incoming " + state.kind + " call"
+      : state.stage === "connected" ? "Connected"
+      : state.stage === "ringing" ? "Ringing…"
+      : state.stage === "error" ? "Call connection problem"
+      : "Connecting…"
+  );
+
+  const incoming = state.stage === "incoming";
+  const inCall = ["connecting", "connected", "error"].includes(state.stage);
+  $("#callAccept").hidden = !incoming;
+  $("#callDecline").hidden = !incoming;
+  $("#callHangup").hidden = incoming;
+  $("#callMute").hidden = !inCall;
+  $("#callCamera").hidden = !inCall || state.kind !== "video";
+  $("#callMute").textContent = state.muted ? "Unmute microphone" : "Mute microphone";
+  $("#callCamera").textContent = state.cameraEnabled ? "Turn camera off" : "Turn camera on";
+  $("#callVideos").hidden = state.kind !== "video" || (!state.localStream && !state.remoteStream);
+  $("#remoteAudio").srcObject = state.kind === "audio" ? state.remoteStream : null;
+  if ($("#remoteVideo").srcObject !== state.remoteStream) $("#remoteVideo").srcObject = state.remoteStream || null;
+  if ($("#localVideo").srcObject !== state.localStream) $("#localVideo").srcObject = state.localStream || null;
+  if (!dialog.open) dialog.showModal();
+  if (state.kind === "audio" && state.remoteStream) $("#remoteAudio").play().catch(() => {});
+  if (state.kind === "video" && state.remoteStream) $("#remoteVideo").play().catch(() => {});
+  if (state.kind === "video" && state.localStream) $("#localVideo").play().catch(() => {});
+}
+
+async function startDirectCall(kind) {
+  const c = cur;
+  if (!c || c.blocked || !callsController) return;
+  try {
+    if (!c.exists) {
+      const chatRef = doc(db, "chats", c.chat_id);
+      const existing = await getDoc(chatRef);
+      if (!existing.exists()) {
+        await setDoc(chatRef, {
+          chat_id: c.chat_id,
+          participants: [me.uid, c.p.user_id].sort(),
+          created_at: serverTimestamp()
+        });
+      }
+      c.exists = true;
+    }
+    if (cur !== c) return;
+    await callsController.startCall({ chatId: c.chat_id, peer: c.p, kind });
+  } catch (error) {
+    console.error("Could not start call:", error);
+    toast((error && error.message) || "Could not start this call. Check permissions and try again.");
+  }
+}
+$("#voiceCall").onclick = () => startDirectCall("audio");
+$("#videoCall").onclick = () => startDirectCall("video");
+$("#callAccept").onclick = async () => {
+  const id = callsController && $("#callDialog").dataset.callId;
+  try {
+    if (id) await callsController.accept(id);
+  } catch (error) { toast((error && error.message) || "Could not answer this call."); }
+};
+$("#callDecline").onclick = async () => {
+  const id = $("#callDialog").dataset.callId;
+  if (id) await callsController?.decline(id);
+};
+$("#callHangup").onclick = async () => callsController?.hangup();
+$("#callMute").onclick = () => callsController?.toggleMute();
+$("#callCamera").onclick = () => callsController?.toggleCamera();
+$("#callDialog").addEventListener("cancel", (event) => {
+  event.preventDefault();
+  if (callsController) void callsController.hangup();
+});
+
 function setBlocked(b) {
   if (!cur) return;
   cur.blocked = b;
   $("#text").disabled = $("#sendBtn").disabled = $("#attachBtn").disabled = b;
+  $("#voiceCall").disabled = $("#videoCall").disabled = b || !callsController;
   $("#text").placeholder = b ? "You blocked this user" : "Type a message";
   $("#blk").textContent = b ? "Unblock user" : "Block user";
 }
