@@ -66,12 +66,13 @@ test("self collision ends the game", () => {
 
 test("moving into the current tail cell is allowed when not growing", () => {
   const state = playingState({
-    snake: [{ x: 2, y: 2 }, { x: 2, y: 3 }, { x: 1, y: 3 }, { x: 1, y: 2 }],
-    direction: { ...SNAKE_DIRECTIONS.left },
+    snake: [{ x: 1, y: 2 }, { x: 1, y: 1 }, { x: 2, y: 1 }, { x: 2, y: 2 }],
+    direction: { ...SNAKE_DIRECTIONS.right },
     food: { x: 10, y: 10 }
   });
-  const next = stepSnake(state, SNAKE_DIRECTIONS.up);
+  const next = stepSnake(state, SNAKE_DIRECTIONS.right);
   assert.equal(next.status, "playing");
+  assert.deepEqual(next.snake[0], { x: 2, y: 2 });
 });
 
 test("food placement never overlaps the snake and handles a full board", () => {
