@@ -424,6 +424,7 @@ export function createCallsController(options) {
             ...d,
             callId: ringing.id,
             callRef: ringing.ref,
+            docCreated: true,
             peer: { user_id: d.caller_id, username: d.caller_username || "Kakarot user" }
           };
           emit("incoming", { message: "Incoming " + d.kind + " call" });
