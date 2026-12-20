@@ -605,9 +605,7 @@ async function createPublicRoom() {
       const memberRef = doc(db, "rooms", roomId, "members", me.uid);
       const indexRef = doc(db, "users", me.uid, "room_memberships", roomId);
       const memberCount = 1;
-      let ok = false;
-      try {
-        ok = await runTransaction(db, async (tx) => {
+      const ok = await runTransaction(db, async (tx) => {
         const codeSnap = await tx.get(codeRef);
         if (codeSnap.exists()) return false;
         tx.set(roomRef, {
@@ -619,12 +617,7 @@ async function createPublicRoom() {
         tx.set(memberRef, { uid: me.uid, role: "owner", join_code: code, joined_at: serverTimestamp() });
         tx.set(indexRef, { room_id: roomId, name, join_code: code, role: "owner", joined_at: serverTimestamp() });
         return true;
-        });
-      } catch (error) {
-        // Existing code documents deny non-throttled lookups; treat that as a collision and retry.
-        if (error && error.code === "permission-denied" && attempt < 11) continue;
-        throw error;
-      }
+      });
       if (ok) { created = true; finalCode = code; finalRoomId = roomId; }
     }
     if (!created) throw new Error("Could not generate a unique room code. Try again.");
