@@ -16,6 +16,9 @@ service cloud.firestore {
     function roomJoinLimitPath(uid) {
       return /databases/$(database)/documents/users/$(uid)/room_join_limits/default;
     }
+    function roomBanPath(roomId, uid) {
+      return /databases/$(database)/documents/rooms/$(roomId)/bans/$(uid);
+    }
     function isRoomMember(roomId) {
       return signedIn() && exists(roomMemberPath(roomId, request.auth.uid));
     }
@@ -219,7 +222,10 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if signedIn()
         && get(/databases/$(database)/documents/rooms/$(resource.data.room_id)).data.owner_id == request.auth.uid
-        && getAfter(/databases/$(database)/documents/rooms/$(resource.data.room_id)).data.status == "closed";
+        && (
+          getAfter(/databases/$(database)/documents/rooms/$(resource.data.room_id)).data.status == "closed"
+          || getAfter(/databases/$(database)/documents/rooms/$(resource.data.room_id)).data.join_code != code
+        );
     }
 
     match /rooms/{roomId} {
@@ -258,10 +264,10 @@ service cloud.firestore {
         || (signedIn() && !exists(roomMemberPath(roomId, request.auth.uid))
           && existsAfter(roomMemberPath(roomId, request.auth.uid))))
         && request.resource.data.room_id == resource.data.room_id
-        && request.resource.data.owner_id == resource.data.owner_id
+        && (request.resource.data.owner_id == resource.data.owner_id || request.auth.uid == resource.data.owner_id)
         && request.resource.data.visibility == resource.data.visibility
         && request.resource.data.max_members == resource.data.max_members
-        && request.resource.data.join_code == resource.data.join_code
+        && (request.resource.data.join_code == resource.data.join_code || request.auth.uid == resource.data.owner_id)
         && request.resource.data.expires_at == resource.data.expires_at
         && (
           // New member: room count and member/index creation must commit atomically.
@@ -308,6 +314,22 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
             && request.resource.data.status == "closed")
           ||
+          // Owner may rotate the invitation code atomically with its mapping.
+          (request.auth.uid == resource.data.owner_id
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['join_code'])
+            && request.resource.data.join_code.matches('^[A-HJ-NP-Z2-9]{6}$')
+            && existsAfter(/databases/$(database)/documents/room_codes/$(request.resource.data.join_code))
+            && getAfter(/databases/$(database)/documents/room_codes/$(request.resource.data.join_code)).data.room_id == roomId)
+          ||
+          // The current owner transfers ownership only to an existing member in this batch.
+          (request.auth.uid == resource.data.owner_id
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['owner_id'])
+            && request.resource.data.owner_id is string
+            && request.resource.data.owner_id != request.auth.uid
+            && exists(roomMemberPath(roomId, request.resource.data.owner_id))
+            && getAfter(roomMemberPath(roomId, request.resource.data.owner_id)).data.role == "owner"
+            && getAfter(roomMemberPath(roomId, request.auth.uid)).data.role == "member")
+          ||
           // The last owner may leave only while closing the now-empty room.
           (request.auth.uid == resource.data.owner_id
             && resource.data.member_count == 1
@@ -328,6 +350,7 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['uid', 'role', 'join_code', 'joined_at'])
           && request.resource.data.uid == memberUid
           && request.resource.data.joined_at == request.time
+          && !exists(roomBanPath(roomId, memberUid))
           && (
             // Room owner is added in the same transaction as room creation.
             (!exists(/databases/$(database)/documents/rooms/$(roomId))
@@ -352,7 +375,23 @@ service cloud.firestore {
               && getAfter(roomJoinLimitPath(request.auth.uid)).data.last_attempt_at == request.time)
           )
           && existsAfter(roomIndexPath(memberUid, roomId));
-        allow update: if false;
+        allow update: if signedIn()
+          && get(/databases/$(database)/documents/rooms/$(roomId)).data.owner_id == request.auth.uid
+          && (
+            (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['muted'])
+              && request.resource.data.muted is bool)
+            ||
+            (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
+              && (
+                (memberUid == request.auth.uid
+                  && request.resource.data.role == "member"
+                  && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.owner_id != request.auth.uid)
+                ||
+                (memberUid == getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.owner_id
+                  && request.resource.data.role == "owner"
+                  && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.owner_id != request.auth.uid)
+              ))
+          );
         allow delete: if signedIn()
           && exists(roomMemberPath(roomId, memberUid))
           && (memberUid == request.auth.uid || isRoomOwner(roomId))
@@ -362,9 +401,25 @@ service cloud.firestore {
           && !existsAfter(roomIndexPath(memberUid, roomId));
       }
 
+      match /bans/{bannedUid} {
+        allow get: if signedIn() && (bannedUid == request.auth.uid || isRoomOwner(roomId));
+        allow list: if isRoomOwner(roomId);
+        allow create: if isRoomOwner(roomId)
+          && bannedUid != request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid', 'reason', 'created_at'])
+          && request.resource.data.uid == bannedUid
+          && request.resource.data.reason is string
+          && request.resource.data.reason.size() <= 200
+          && request.resource.data.created_at == request.time
+          && !existsAfter(roomMemberPath(roomId, bannedUid));
+        allow update: if false;
+        allow delete: if isRoomOwner(roomId);
+      }
+
       match /messages/{messageId} {
         allow read: if isRoomMember(roomId);
         allow create: if isRoomMember(roomId)
+          && get(roomMemberPath(roomId, request.auth.uid)).data.muted != true
           && get(/databases/$(database)/documents/rooms/$(roomId)).data.status == "open"
           && get(/databases/$(database)/documents/rooms/$(roomId)).data.expires_at > request.time
           && request.resource.data.keys().hasOnly(['message_id', 'sender_id', 'sender_name', 'text', 'sent_at'])
