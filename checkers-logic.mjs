@@ -43,11 +43,13 @@ export function moveCheckersPiece(state,toR,toC){
  const captured=!!move.capture;
  const nextCaptures=captured?capturesFor(board,toR,toC):[];
  const forced=nextCaptures.length?{r:toR,c:toC}:null;
- const turn=forced?state.turn:(state.turn==="red"?"black":"red");
- const opponent=turn==="red"?"black":"red";
- const remaining=board.flat().filter(x=>x?.player===opponent).length;
- const hasMoves=board.some((row,rr)=>row.some((x,cc)=>x?.player===opponent&&getCheckersMoves({...state,board,turn:opponent,forced:null,selected:null},rr,cc).length));
- const winner=remaining===0||!hasMoves?piece.player:null;
- return {...state,board,turn,selected:forced,forced,status:winner?"over":"playing",winner,captures:state.captures+(captured?1:0)};
+ // A chained capture keeps the same player's turn. Otherwise, the other
+ // player must have at least one piece and one legal move to continue.
+ const nextTurn=forced?state.turn:(state.turn==="red"?"black":"red");
+ const nextState={...state,board,turn:nextTurn,selected:forced,forced};
+ const nextPlayerPieces=board.flat().filter(x=>x?.player===nextTurn).length;
+ const hasMoves=board.some((row,rr)=>row.some((x,cc)=>x?.player===nextTurn&&getCheckersMoves(nextState,rr,cc).length));
+ const winner=nextPlayerPieces===0||!hasMoves?piece.player:null;
+ return {...nextState,status:winner?"over":"playing",winner,captures:state.captures+(captured?1:0)};
 }
 export function resetCheckers(){return createCheckersState();}
