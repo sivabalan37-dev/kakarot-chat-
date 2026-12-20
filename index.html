@@ -719,7 +719,7 @@ async function removeRoomMember(roomId, uid) {
       const [roomSnap, memberSnap, indexSnap] = await Promise.all([tx.get(roomRef), tx.get(memberRef), tx.get(indexRef)]);
       if (!roomSnap.exists() || !memberSnap.exists() || !indexSnap.exists()) throw new Error("Member is no longer in this room.");
       if (roomSnap.data().owner_id !== me.uid || uid === me.uid) throw new Error("Only the owner can remove another member.");
-      tx.update(roomRef, { member_count: roomSnap.data().member_count - 1 });
+      tx.update(roomRef, { member_count: roomSnap.data().member_count - 1, last_removed_uid: uid });
       tx.delete(memberRef);
       tx.delete(indexRef);
     });
@@ -761,8 +761,8 @@ async function leaveRoom() {
         throw new Error("Close the room before leaving as its owner.");
       }
       tx.update(roomRef, room.member_count === 1
-        ? { member_count: 0, status: "closed" }
-        : { member_count: room.member_count - 1 });
+        ? { member_count: 0, status: "closed", last_removed_uid: me.uid }
+        : { member_count: room.member_count - 1, last_removed_uid: me.uid });
       if (room.member_count === 1 && room.join_code) tx.delete(doc(db, "room_codes", room.join_code));
       tx.delete(memberRef);
       tx.delete(indexRef);
