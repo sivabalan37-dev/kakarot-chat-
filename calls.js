@@ -218,16 +218,19 @@ export function createCallsController(options) {
     };
     const ready = deferred();
     a.docReady = ready;
+    ready.promise.catch(() => {});
     active = a;
     emit("preparing", { message: "Preparing your call…" });
     try {
       a.localStream = await requestMedia(kind);
+      if (active !== a) { if (a.localStream) a.localStream.getTracks().forEach((track) => track.stop()); return null; }
       if (!a.localStream) throw new Error("Permission was not granted.");
       a.callRef = doc(collection(db, "calls"));
       a.callId = a.callRef.id;
       setupPeer(a);
       const offer = await a.pc.createOffer();
       await a.pc.setLocalDescription(offer);
+      if (active !== a) return null;
       const offerSdp = a.pc.localDescription && a.pc.localDescription.sdp;
       const validation = validateCallRequest({
         chatId, callerId: uid, calleeId: peer.user_id, kind, offerSdp
@@ -290,13 +293,16 @@ export function createCallsController(options) {
     emit("connecting", { message: "Connecting…" });
     try {
       a.localStream = await requestMedia(a.kind);
+      if (active !== a) { if (a.localStream) a.localStream.getTracks().forEach((track) => track.stop()); return false; }
       if (!a.localStream) throw new Error("Permission was not granted.");
       setupPeer(a);
       await a.pc.setRemoteDescription({ type: "offer", sdp: incoming.offer_sdp });
+      if (active !== a) return false;
       await flushRemoteCandidates(a);
       listenForCandidates(a, "offerCandidates");
       const answer = await a.pc.createAnswer();
       await a.pc.setLocalDescription(answer);
+      if (active !== a) return false;
       await updateDoc(a.callRef, {
         status: "accepted",
         answer_sdp: a.pc.localDescription && a.pc.localDescription.sdp,
