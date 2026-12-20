@@ -74,7 +74,7 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
 .primer-item strong{display:block}
 @media(max-width:420px){.onboard{padding:14px 12px}.onboard-card{padding:16px}.onboard h2{font-size:21px}.terms-scroll{height:50dvh}}
 
-</style>
+.permission-list{display:grid;gap:12px;padding:12px 0}.permission-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px}.permission-row>div{min-width:0}.permission-row small{white-space:normal;margin-top:3px}.permission-dialog{width:min(90vw,420px);background:var(--panel);color:var(--tx);border:1px solid var(--line);border-radius:16px;padding:20px}.permission-dialog::backdrop{background:#000a}.permission-dialog p{color:#d5ddf5;line-height:1.5}.permission-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}@media(max-width:420px){.permission-row{align-items:flex-start;flex-direction:column}.permission-row button{width:100%}}\n</style>
 </head>
 <body>
 <main id="splash" class="screen"><div class="logo">Kakarot Chat</div><small id="slow" hidden>Connecting…</small></main>
@@ -188,7 +188,14 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
 <main id="profile" class="screen" hidden>
   <header><button id="pback" aria-label="Back to chats">←</button><b>Profile</b></header>
   <div id="card"></div>
+  <button id="openSettings" type="button">Settings &amp; Permissions</button>
   <button id="out">Log out</button>
+</main>
+
+<main id="settings" class="screen" hidden>
+  <header><button id="settingsBack" aria-label="Back to profile">←</button><b>Settings · Permissions</b></header>
+  <p class="empty">Kakarot asks only when a feature needs access. Declining a permission does not prevent you from using other parts of the app.</p>
+  <section id="permissionList" class="permission-list" aria-live="polite"></section>
 </main>
 
 <div id="toast" role="status" hidden></div>
@@ -226,6 +233,7 @@ import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebase
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithCredential, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where, orderBy, startAt, endAt, limit, onSnapshot, getDocs, serverTimestamp, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import { createOnboardingController } from "./onboarding.js";
+import { getPermissionStatus, requestPermission, showPermissionSettings, askForNotificationsOnce } from "./permissions.js";
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
 
 window.__kc = 1; // tells the safety net above that the app script started (so Firebase was downloaded)
@@ -384,6 +392,9 @@ function enterHome() {
   beat = setInterval(() => presence("online"), 60000);
   watchChats();
   enablePush(false);
+  askForNotificationsOnce().then((result) => {
+    if (result === "granted") enablePush(false);
+  }).catch((error) => console.error("Notification permission setup failed:", error));
 }
 
 const onboarding = createOnboardingController({
@@ -458,6 +469,35 @@ $("#me").onclick = () => {
   show("profile");
 };
 $("#pback").onclick = () => show("home");
+$("#openSettings").onclick = async () => {
+  show("settings");
+  await renderPermissionSettings();
+};
+$("#settingsBack").onclick = () => { renderProfile(); show("profile"); };
+async function renderPermissionSettings() {
+  const box = $("#permissionList");
+  box.replaceChildren(h("p", { class: "empty" }, "Checking permission status…"));
+  await showPermissionSettings((statuses) => {
+    const labels = {
+      camera: ["Camera", "Used for video calls and taking photos."],
+      microphone: ["Microphone", "Used for voice/video calls and voice notes."],
+      notifications: ["Notifications", "Used for message, room and game alerts."]
+    };
+    box.replaceChildren(...Object.entries(labels).map(([key, value]) => {
+      const statusText = statuses[key] === "granted" ? "Allowed" :
+        statuses[key] === "denied" || statuses[key] === "blocked" ? "Blocked" :
+        statuses[key] === "unsupported" ? "Not supported here" : "Not enabled";
+      return h("div", { class: "permission-row" },
+        h("div", {}, h("strong", {}, value[0]), h("small", {}, value[1]), h("small", {}, "Status: " + statusText)),
+        h("button", { type: "button", onclick: async () => {
+          const result = await requestPermission(key);
+          toast(result === "granted" ? value[0] + " allowed." : result === "not-now" ? "No change made." : "Permission status: " + result);
+          renderPermissionSettings();
+        } }, statuses[key] === "granted" ? "Check / change" : "Allow")
+      );
+    }));
+  });
+}
 $("#out").onclick = async () => { await presence("offline"); await dropPush(); await signOut(auth); };
 
 /* ---------- Chat ---------- */
