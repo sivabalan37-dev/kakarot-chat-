@@ -207,7 +207,10 @@ service cloud.firestore {
 
     // Room-code lookup: authenticated users can read one known code but cannot enumerate codes.
     match /room_codes/{code} {
-      allow get: if signedIn();
+      allow get: if signedIn()
+        && (resource == null
+          || (existsAfter(roomJoinLimitPath(request.auth.uid))
+            && getAfter(roomJoinLimitPath(request.auth.uid)).data.last_attempt_at == request.time));
       allow list: if false;
       allow create: if signedIn()
         && code.matches('^[A-HJ-NP-Z2-9]{6}$')
@@ -318,7 +321,8 @@ service cloud.firestore {
         );
 
       match /members/{memberUid} {
-        allow read: if isRoomMember(roomId);
+        allow get: if isRoomMember(roomId) || (signedIn() && memberUid == request.auth.uid);
+        allow list: if isRoomMember(roomId);
         allow create: if signedIn()
           && memberUid == request.auth.uid
           && request.resource.data.keys().hasOnly(['uid', 'role', 'join_code', 'joined_at'])
