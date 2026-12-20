@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { getGameById } from "../games.mjs";
 import {
   create2048State, move2048, continue2048, canMove2048
 } from "../game-2048-logic.mjs";
@@ -105,4 +107,16 @@ test("marks game over after a successful move leaves no available moves", () => 
 test("does not allow continuing when the game has not been won", () => {
   const state = boardState(Array(16).fill(0));
   assert.equal(continue2048(state), state);
+});
+
+test("2048 is enabled and wired to its mobile game screen", () => {
+  const app = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const game = getGameById("2048");
+  assert.equal(game.players, "1 player");
+  assert.ok(game.modes.includes("solo"));
+  assert.match(app, /id="game2048Game"/);
+  assert.match(app, /create2048Controller/);
+  assert.match(app, /data-game2048-direction="left"/);
+  assert.match(app, /game2048Back/);
+  assert.match(app, /game\.id === "2048"/);
 });
