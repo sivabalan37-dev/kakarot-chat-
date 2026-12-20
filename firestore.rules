@@ -305,6 +305,165 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // One-to-one WebRTC calls. SDP and ICE data are visible only to the two chat participants.
+    function callPath(callId) {
+      return /databases/$(database)/documents/calls/$(callId);
+    }
+    function isCallParticipant(callId) {
+      return signedIn()
+        && exists(callPath(callId))
+        && (
+          get(callPath(callId)).data.caller_id == request.auth.uid
+          || get(callPath(callId)).data.callee_id == request.auth.uid
+        );
+    }
+    function validCallCandidate() {
+      return request.resource.data.keys().hasAll([
+          'candidate', 'sdp_mid', 'sdp_m_line_index', 'created_at'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'candidate', 'sdp_mid', 'sdp_m_line_index', 'username_fragment', 'created_at'
+        ])
+        && request.resource.data.candidate is string
+        && request.resource.data.candidate.size() > 0
+        && request.resource.data.candidate.size() <= 2048
+        && (
+          request.resource.data.sdp_mid == null
+          || (request.resource.data.sdp_mid is string
+            && request.resource.data.sdp_mid.size() <= 64)
+        )
+        && request.resource.data.sdp_m_line_index is int
+        && request.resource.data.sdp_m_line_index >= 0
+        && request.resource.data.sdp_m_line_index <= 255
+        && (
+          !('username_fragment' in request.resource.data)
+          || (request.resource.data.username_fragment is string
+            && request.resource.data.username_fragment.size() <= 128)
+        )
+        && request.resource.data.created_at == request.time;
+    }
+
+    match /calls/{callId} {
+      allow get: if isCallParticipant(callId);
+      // Incoming-call listener is constrained to the signed-in user's callee_id.
+      allow list: if signedIn() && request.auth.uid == resource.data.callee_id;
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasAll([
+          'call_id', 'chat_id', 'caller_id', 'callee_id', 'caller_username',
+          'kind', 'status', 'offer_sdp', 'answer_sdp', 'created_at',
+          'answered_at', 'ended_at', 'ended_by'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'call_id', 'chat_id', 'caller_id', 'callee_id', 'caller_username',
+          'kind', 'status', 'offer_sdp', 'answer_sdp', 'created_at',
+          'answered_at', 'ended_at', 'ended_by'
+        ])
+        && request.resource.data.call_id == callId
+        && request.resource.data.chat_id is string
+        && request.resource.data.chat_id == request.resource.data.caller_id + '_' + request.resource.data.callee_id
+        && request.resource.data.caller_id == request.auth.uid
+        && request.resource.data.callee_id is string
+        && request.resource.data.callee_id != request.auth.uid
+        && request.resource.data.caller_username is string
+        && request.resource.data.caller_username.size() >= 1
+        && request.resource.data.caller_username.size() <= 32
+        && request.resource.data.kind in ['audio', 'video']
+        && request.resource.data.status == 'ringing'
+        && request.resource.data.offer_sdp is string
+        && request.resource.data.offer_sdp.size() > 0
+        && request.resource.data.offer_sdp.size() <= 100000
+        && request.resource.data.answer_sdp == ''
+        && request.resource.data.created_at == request.time
+        && request.resource.data.answered_at == null
+        && request.resource.data.ended_at == null
+        && request.resource.data.ended_by == ''
+        && exists(chatPath(request.resource.data.chat_id))
+        && request.resource.data.caller_id in chatOf(request.resource.data.chat_id).participants
+        && request.resource.data.callee_id in chatOf(request.resource.data.chat_id).participants
+        && !exists(/databases/$(database)/documents/users/$(request.resource.data.caller_id)/blocked/$(request.resource.data.callee_id))
+        && !exists(/databases/$(database)/documents/users/$(request.resource.data.callee_id)/blocked/$(request.resource.data.caller_id));
+
+      allow update: if isCallParticipant(callId)
+        && request.resource.data.keys().hasAll([
+          'call_id', 'chat_id', 'caller_id', 'callee_id', 'caller_username',
+          'kind', 'status', 'offer_sdp', 'answer_sdp', 'created_at',
+          'answered_at', 'ended_at', 'ended_by'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'call_id', 'chat_id', 'caller_id', 'callee_id', 'caller_username',
+          'kind', 'status', 'offer_sdp', 'answer_sdp', 'created_at',
+          'answered_at', 'ended_at', 'ended_by'
+        ])
+        && request.resource.data.call_id == resource.data.call_id
+        && request.resource.data.chat_id == resource.data.chat_id
+        && request.resource.data.caller_id == resource.data.caller_id
+        && request.resource.data.callee_id == resource.data.callee_id
+        && request.resource.data.caller_username == resource.data.caller_username
+        && request.resource.data.kind == resource.data.kind
+        && request.resource.data.offer_sdp == resource.data.offer_sdp
+        && request.resource.data.created_at == resource.data.created_at
+        && (
+          // Only the callee may accept and publish the SDP answer.
+          (
+            request.auth.uid == resource.data.callee_id
+            && resource.data.status == 'ringing'
+            && request.resource.data.status == 'accepted'
+            && request.resource.data.answer_sdp is string
+            && request.resource.data.answer_sdp.size() > 0
+            && request.resource.data.answer_sdp.size() <= 100000
+            && request.resource.data.answered_at == request.time
+            && request.resource.data.ended_at == resource.data.ended_at
+            && request.resource.data.ended_by == resource.data.ended_by
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'answer_sdp', 'answered_at'])
+          )
+          ||
+          // Only the callee may decline a ringing call.
+          (
+            request.auth.uid == resource.data.callee_id
+            && resource.data.status == 'ringing'
+            && request.resource.data.status == 'declined'
+            && request.resource.data.answer_sdp == resource.data.answer_sdp
+            && request.resource.data.answered_at == resource.data.answered_at
+            && request.resource.data.ended_at == request.time
+            && request.resource.data.ended_by == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'ended_at', 'ended_by'])
+          )
+          ||
+          // Either participant may end a ringing or accepted call.
+          (
+            request.auth.uid in [resource.data.caller_id, resource.data.callee_id]
+            && resource.data.status in ['ringing', 'accepted']
+            && request.resource.data.status == 'ended'
+            && request.resource.data.answer_sdp == resource.data.answer_sdp
+            && request.resource.data.answered_at == resource.data.answered_at
+            && request.resource.data.ended_at == request.time
+            && request.resource.data.ended_by == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'ended_at', 'ended_by'])
+          )
+        );
+
+      allow delete: if false;
+
+      match /offerCandidates/{candidateId} {
+        allow get, list: if isCallParticipant(callId);
+        allow create: if isCallParticipant(callId)
+          && get(callPath(callId)).data.caller_id == request.auth.uid
+          && validCallCandidate();
+        allow update, delete: if false;
+      }
+      match /answerCandidates/{candidateId} {
+        allow get, list: if isCallParticipant(callId);
+        allow create: if isCallParticipant(callId)
+          && get(callPath(callId)).data.callee_id == request.auth.uid
+          && validCallCandidate();
+        allow update, delete: if false;
+      }
+    }
+
     // Room-code lookup: authenticated users can read one known code but cannot enumerate codes.
     match /room_codes/{code} {
       allow get: if signedIn();
