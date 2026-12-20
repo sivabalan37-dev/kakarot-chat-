@@ -41,3 +41,16 @@ test("permission requests are exposed through a named allow action", () => {
   assert.match(source, /export async function requestPermission\(name\)/);
   assert.match(source, /if \(!\(await explainPermission\(name\)\)\) return "not-now"/);
 });
+
+test("Capacitor 7 permission plugins are imported explicitly for native builds", async () => {
+  const bridge = await readFile(new URL("../native-permissions-entry.js", import.meta.url), "utf8");
+  assert.match(bridge, /import \{ Camera \} from '@capacitor\/camera'/);
+  assert.match(bridge, /import \{ PushNotifications \} from '@capacitor\/push-notifications'/);
+  assert.match(bridge, /window\.KCPermissionPlugins = \{ Camera, PushNotifications \}/);
+  assert.match(source, /await import\("\.\/native-permissions\.js"\)/);
+});
+
+test("permission settings fallback gives accurate manual settings instructions", () => {
+  assert.match(source, /phone Settings → Apps → Kakarot Chat → Permissions/);
+  assert.doesNotMatch(source, /app\.openUrl\(\{ url: "app-settings:" \}\)/);
+});
