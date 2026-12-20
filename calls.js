@@ -32,7 +32,7 @@ export function createCallsController(options) {
   } = options;
   const {
     doc, collection, query, where, limit, onSnapshot,
-    setDoc, updateDoc, addDoc, serverTimestamp
+    setDoc, updateDoc, addDoc, getDocs, writeBatch, serverTimestamp
   } = firestore;
 
   let active = null;
@@ -90,9 +90,31 @@ export function createCallsController(options) {
     if (a.localStream) a.localStream.getTracks().forEach((track) => track.stop());
   }
 
+  async function purgeSignaling(a) {
+    if (!a || !a.docCreated || !a.callRef) return;
+    for (const side of ["offerCandidates", "answerCandidates"]) {
+      try {
+        const candidates = await getDocs(collection(db, "calls", a.callId, side));
+        if (!candidates.empty) {
+          const batch = writeBatch(db);
+          candidates.docs.forEach((item) => batch.delete(item.ref));
+          await batch.commit();
+        }
+      } catch (error) {
+        console.warn("Could not remove ended-call candidates:", error);
+      }
+    }
+    try {
+      await updateDoc(a.callRef, { offer_sdp: "", answer_sdp: "" });
+    } catch (error) {
+      console.warn("Could not clear ended-call SDP:", error);
+    }
+  }
+
   function finish(message) {
     const old = active;
     closePeer(old);
+    if (old) void purgeSignaling(old);
     active = null;
     pendingIncoming = null;
     emit("ended", { message: message || "Call ended" });
@@ -251,6 +273,7 @@ export function createCallsController(options) {
         ended_at: null,
         ended_by: ""
       });
+      a.docCreated = true;
       ready.resolve();
       a.stage = "ringing";
       emit("ringing", { message: "Calling " + (peer.username || "your contact") + "…" });
@@ -273,6 +296,7 @@ export function createCallsController(options) {
     const a = {
       callId: incoming.callId,
       callRef: incoming.callRef,
+      docCreated: true,
       chatId: incoming.chat_id,
       peer: incoming.peer,
       kind: incoming.kind,
@@ -331,6 +355,7 @@ export function createCallsController(options) {
       await updateDoc(incoming.callRef, {
         status: "declined", ended_by: uid, ended_at: serverTimestamp()
       });
+      void purgeSignaling(incoming);
       emit("ended", { message: "Call declined" });
       return true;
     } catch (error) {
