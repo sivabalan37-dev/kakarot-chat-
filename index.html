@@ -663,11 +663,13 @@ async function joinRoomByCode() {
         roomRef = doc(db, "rooms", roomId);
         memberRef = doc(db, "rooms", roomId, "members", me.uid);
         indexRef = doc(db, "users", me.uid, "room_memberships", roomId);
-        const [roomSnap, memberSnap] = await Promise.all([tx.get(roomRef), tx.get(memberRef)]);
+        const banRef = doc(db, "rooms", roomId, "bans", me.uid);
+        const [roomSnap, memberSnap, banSnap] = await Promise.all([tx.get(roomRef), tx.get(memberRef), tx.get(banRef)]);
         if (!roomSnap.exists()) result = { status: "unavailable", roomId };
         else {
           room = roomSnap.data();
-          if (memberSnap.exists()) result = { status: "already", roomId };
+          if (banSnap.exists()) result = { status: "banned", roomId };
+          else if (memberSnap.exists()) result = { status: "already", roomId };
           else if (room.status !== "open") result = { status: "closed", roomId };
           else if (ms(room.expires_at) <= Date.now()) result = { status: "expired", roomId };
           else if (room.visibility !== "public") result = { status: "private", roomId };
@@ -691,6 +693,7 @@ async function joinRoomByCode() {
     });
     if (outcome.status === "not-found") throw new Error("No room was found for that code.");
     if (outcome.status === "unavailable") throw new Error("This room is no longer available.");
+    if (outcome.status === "banned") throw new Error("You are banned from this room.");
     if (outcome.status === "closed") throw new Error("This room is closed.");
     if (outcome.status === "expired") throw new Error("This room has expired.");
     if (outcome.status === "private") throw new Error("This room needs trusted-server password verification and is not available yet.");
