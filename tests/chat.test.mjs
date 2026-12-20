@@ -53,7 +53,7 @@ test("chat UI includes pagination and message-level actions", () => {
 });
 
 test("Firestore validates both block directions and restricts message edits/deletion", () => {
-  assert.match(rules, /users\/\$\(request\.resource\.data\.sender_id\)\/blocked/);
+  assert.match(rules, /users\/\$\(request\.auth\.uid\)\/blocked/);
   assert.match(rules, /users\/\$\(request\.resource\.data\.receiver_id\)\/blocked/);
   assert.match(rules, /edited_at/);
   assert.match(rules, /deleted_for_all/);
