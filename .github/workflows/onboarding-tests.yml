@@ -26,6 +26,8 @@ on:
       - "paddle-rally-game.mjs"
       - "breakout-logic.mjs"
       - "breakout-game.mjs"
+      - "checkers-logic.mjs"
+      - "checkers-game.mjs"
       - "tests/breakout.test.mjs tests/checkers.test.mjs"
       - "tests/paddle-rally.test.mjs"
       - "tests/block-drop.test.mjs"
