@@ -11,6 +11,8 @@ on:
       - "chat-validation.mjs"
       - "calls.js"
       - "calls-validation.mjs"
+      - "calls.js"
+      - "calls-validation.mjs"
       - "firestore.indexes.json"
       - "firebase.json"
       - "storage.rules"
