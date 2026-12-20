@@ -29,7 +29,9 @@ service firebase.storage {
         && request.resource.size > 0
         && request.resource.size <= 15 * 1024 * 1024
         && safeType();
-      allow update, delete: if false;
+      allow update: if false;
+      // Only the original uploader can remove their own chat attachment.
+      allow delete: if isMember() && request.auth.uid == uid;
     }
   }
 }
