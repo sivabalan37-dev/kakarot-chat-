@@ -99,7 +99,7 @@ test("Snake game module includes on-screen directional controls and keyboard sup
   assert.match(game, /ArrowRight/);
 });
 
-test("only Snake is launchable from the game catalogue shell", () => {
+test("Snake is wired into its game screen and app navigation", () => {
   assert.match(app, /game\.id === "snake"/);
   assert.match(app, /createSnakeGameController/);
   assert.match(app, /snakeGameController\.start\(\)/);
