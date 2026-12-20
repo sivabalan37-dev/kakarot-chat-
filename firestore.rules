@@ -361,7 +361,8 @@ service cloud.firestore {
         ])
         && request.resource.data.call_id == callId
         && request.resource.data.chat_id is string
-        && request.resource.data.chat_id == request.resource.data.caller_id + '_' + request.resource.data.callee_id
+        && (request.resource.data.chat_id == request.resource.data.caller_id + '_' + request.resource.data.callee_id
+          || request.resource.data.chat_id == request.resource.data.callee_id + '_' + request.resource.data.caller_id)
         && request.resource.data.caller_id == request.auth.uid
         && request.resource.data.callee_id is string
         && request.resource.data.callee_id != request.auth.uid
