@@ -1111,7 +1111,7 @@ function selectGame(id) {
   $("#gameDetailTitle").textContent = game.title;
   $("#gameDetailMeta").textContent = game.genre + " · " + game.players;
   $("#gameDetailDescription").textContent = game.description;
-  const playable = ["snake", "tic-tac-toe", "connect-four", "memory-match", "2048", "minesweeper", "sudoku", "block-drop", "pong", "breakout"].includes(game.id);
+  const playable = game.id === "snake" || game.id === "tic-tac-toe" || game.id === "2048" || ["connect-four", "memory-match", "minesweeper", "sudoku", "block-drop", "pong", "breakout"].includes(game.id);
   const playableDescriptions = {
     snake: "Playable now! Use the arrow buttons or keyboard controls to guide the snake.",
     "tic-tac-toe": "Playable now! Two players can take turns on this device.",
