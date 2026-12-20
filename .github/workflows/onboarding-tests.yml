@@ -10,6 +10,8 @@ on:
       - "snake-game.mjs"
       - "tic-tac-toe-logic.mjs"
       - "tic-tac-toe-game.mjs"
+      - "connect-four-logic.mjs"
+      - "connect-four-game.mjs"
       - "onboarding.js"
       - "onboarding-validation.mjs"
       - "rooms-validation.mjs"
@@ -81,6 +83,8 @@ jobs:
           node --check snake-game.mjs
           node --check tic-tac-toe-logic.mjs
           node --check tic-tac-toe-game.mjs
+          node --check connect-four-logic.mjs
+          node --check connect-four-game.mjs
           node --input-type=module --check < calls.js
           node --check calls-validation.mjs
           node --input-type=module --check < permissions.js
