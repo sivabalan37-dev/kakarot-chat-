@@ -226,6 +226,28 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
 .mine-finder-actions button{min-height:42px;min-width:145px}
 .mine-finder-help{text-align:center;color:var(--mut);font-size:12px;line-height:1.45;margin:8px auto;max-width:420px}
 @media(max-width:360px){.mine-finder-board{gap:2px;padding:4px}.mine-cell{border-radius:3px}}
+
+/* Module 11.7 — Sudoku */
+.sudoku-content{flex:1;min-height:0;overflow:auto;padding:10px 10px 20px}
+.sudoku-status{text-align:center;min-height:42px;color:#d5ddf5;font-weight:700;padding:8px 4px}
+.sudoku-board{width:min(100%,430px);aspect-ratio:1;margin:8px auto 14px;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));border:2px solid #65769e;border-radius:8px;overflow:hidden;background:#17223f}
+.sudoku-cell{min-width:0;min-height:0;padding:0;border:0;border-right:1px solid #8c9ab8;border-bottom:1px solid #8c9ab8;border-radius:0;background:#e7edf8;color:#17213a;font-size:clamp(14px,4.5vw,23px);font-weight:650;touch-action:manipulation}
+.sudoku-cell:nth-child(3n){border-right:3px solid #43557d}
+.sudoku-cell:nth-child(n+19):nth-child(-n+27),.sudoku-cell:nth-child(n+46):nth-child(-n+54){border-bottom:3px solid #43557d}
+.sudoku-cell.given{background:#cbd6e8;color:#17213a;font-weight:900}
+.sudoku-cell.entered{color:#174f9a}
+.sudoku-cell.related{background:#d6e5f8}
+.sudoku-cell.same-number{background:#bad7f5;color:#123e78}
+.sudoku-cell.selected{background:#9cc9ff!important;box-shadow:inset 0 0 0 2px #155eb0}
+.sudoku-cell.conflict{background:#ffd0cc!important;color:#9c221b;box-shadow:inset 0 0 0 2px #d34b43}
+.sudoku-pad{width:min(100%,430px);margin:12px auto;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}
+.sudoku-pad button{min-width:0;min-height:43px;padding:4px 0;font-size:17px;font-weight:800;touch-action:manipulation}
+.sudoku-pad button:disabled{opacity:.35}
+.sudoku-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px auto}
+.sudoku-actions button{flex:1;min-width:125px;max-width:205px}
+.sudoku-help{text-align:center;color:var(--mut);font-size:12px;line-height:1.45;margin:10px auto;max-width:430px}
+@media(max-width:360px){.sudoku-content{padding-left:6px;padding-right:6px}.sudoku-pad{gap:3px}.sudoku-pad button{min-height:40px;font-size:15px}}
+
 </style>
 </head>
 <body>
@@ -527,6 +549,32 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
   </div>
 </main>
 
+
+<main id="sudokuGame" class="screen" hidden>
+  <header><button id="sudokuBack" type="button" aria-label="Back to Game Library">←</button><b>Sudoku</b><span></span></header>
+  <div class="sudoku-content">
+    <p id="sudokuStatus" class="sudoku-status" role="status" aria-live="polite">Choose an empty cell, then enter a digit from 1 to 9.</p>
+    <div id="sudokuBoard" class="sudoku-board" role="group" aria-label="Sudoku 9 by 9 board"></div>
+    <div id="sudokuNumberPad" class="sudoku-pad" aria-label="Choose a digit">
+      <button type="button" data-sudoku-value="1" aria-label="Enter 1">1</button>
+      <button type="button" data-sudoku-value="2" aria-label="Enter 2">2</button>
+      <button type="button" data-sudoku-value="3" aria-label="Enter 3">3</button>
+      <button type="button" data-sudoku-value="4" aria-label="Enter 4">4</button>
+      <button type="button" data-sudoku-value="5" aria-label="Enter 5">5</button>
+      <button type="button" data-sudoku-value="6" aria-label="Enter 6">6</button>
+      <button type="button" data-sudoku-value="7" aria-label="Enter 7">7</button>
+      <button type="button" data-sudoku-value="8" aria-label="Enter 8">8</button>
+      <button type="button" data-sudoku-value="9" aria-label="Enter 9">9</button>
+    </div>
+    <div class="sudoku-actions">
+      <button id="sudokuErase" type="button">Erase</button>
+      <button id="sudokuRestart" type="button">Restart</button>
+      <button id="sudokuNewPuzzle" class="pri" type="button">New puzzle</button>
+    </div>
+    <p class="sudoku-help">Select a cell and enter a number. Matching digits and related rows, columns and boxes are highlighted. Given clues cannot be changed.</p>
+  </div>
+</main>
+
 <dialog id="notificationDialog" class="call-dialog" aria-labelledby="notificationTitle">
   <h2 id="notificationTitle">Notifications</h2>
   <p id="notificationStatus" role="status" aria-live="polite">Your recent message alerts</p>
@@ -670,6 +718,7 @@ import { createConnectFourController } from "./connect-four-game.mjs";
 import { createMemoryMatchController } from "./memory-match-game.mjs";
 import { create2048Controller } from "./game-2048-game.mjs";
 import { createMineFinderController } from "./mine-finder-game.mjs";
+import { createSudokuController } from "./sudoku-game.mjs";
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
 
 window.__kc = 1; // tells the safety net above that the app script started (so Firebase was downloaded)
@@ -724,6 +773,7 @@ let connectFourController = null;
 let memoryMatchController = null;
 let game2048Controller = null;
 let mineFinderController = null;
+let sudokuController = null;
 const cache = {};
 
 /* ---------- Login ---------- */
@@ -794,6 +844,10 @@ async function onUser(u) {
   if (mineFinderController) {
     mineFinderController.destroy();
     mineFinderController = null;
+  }
+  if (sudokuController) {
+    sudokuController.destroy();
+    sudokuController = null;
   }
   unsubs.forEach((f) => f()); unsubs = []; clearInterval(beat); closeChat(); stopRoomSubscriptions();
   if (notificationUnsub) notificationUnsub(); notificationUnsub = null; notificationItems = [];
@@ -1032,6 +1086,11 @@ function playSelectedGame() {
     show("mineFinderGame");
     mineFinderController.start();
   }
+  if (selectedGameId === "sudoku") {
+    if (!sudokuController) sudokuController = createSudokuController($("#sudokuGame"));
+    show("sudokuGame");
+    sudokuController.start();
+  }
 }
 
 const onboarding = createOnboardingController({
@@ -1154,6 +1213,13 @@ $("#mineFinderBack").onclick = () => {
   if (mineFinderController) {
     mineFinderController.destroy();
     mineFinderController = null;
+  }
+  show("games");
+};
+$("#sudokuBack").onclick = () => {
+  if (sudokuController) {
+    sudokuController.destroy();
+    sudokuController = null;
   }
   show("games");
 };
