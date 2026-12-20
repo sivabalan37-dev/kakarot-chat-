@@ -29,10 +29,10 @@ test("slides and compacts tiles in all four directions", () => {
   assert.deepEqual(right.cells.slice(8, 12), [0, 0, 0, 4]);
   const up = move2048(boardState(base), "up", fixedRandom);
   assert.equal(up.cells[1], 2);
-  assert.equal(up.cells[9], 4);
+  assert.equal(up.cells[5], 4);
   const down = move2048(boardState(base), "down", fixedRandom);
-  assert.equal(down.cells[13], 2);
-  assert.equal(down.cells[9], 4);
+  assert.equal(down.cells[9], 2);
+  assert.equal(down.cells[13], 4);
 });
 
 test("merges equal neighbours once per move and adds merged values to score", () => {
@@ -87,7 +87,7 @@ test("detects a full board with no legal moves", () => {
 
 test("marks game over after a successful move leaves no available moves", () => {
   const cells = [2, 4, 2, 4, 4, 2, 4, 2, 2, 4, 2, 4, 4, 2, 4, 0];
-  const next = move2048(boardState(cells), "left", fixedRandom);
+  const next = move2048(boardState(cells), "right", fixedRandom);
   assert.equal(next.status, "over");
   assert.equal(canMove2048(next), false);
 });
