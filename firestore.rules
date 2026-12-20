@@ -419,7 +419,8 @@ service cloud.firestore {
       match /messages/{messageId} {
         allow read: if isRoomMember(roomId);
         allow create: if isRoomMember(roomId)
-          && get(roomMemberPath(roomId, request.auth.uid)).data.muted != true
+          && (!('muted' in get(roomMemberPath(roomId, request.auth.uid)).data)
+            || get(roomMemberPath(roomId, request.auth.uid)).data.muted != true)
           && get(/databases/$(database)/documents/rooms/$(roomId)).data.status == "open"
           && get(/databases/$(database)/documents/rooms/$(roomId)).data.expires_at > request.time
           && request.resource.data.keys().hasOnly(['message_id', 'sender_id', 'sender_name', 'text', 'sent_at'])
