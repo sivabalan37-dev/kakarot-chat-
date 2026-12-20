@@ -6,6 +6,7 @@
 - Six-character room codes using an unambiguous 32-character alphabet.
 - Collision-safe code allocation using a Firestore transaction and a dedicated `room_codes` mapping.
 - Joining by code, with transactionally updated membership counts and per-user room indexes.
+- Firestore-enforced limit of five room-code attempts per signed-in user per ten-minute window.
 - Member-only room and message reads, member-only message sending, owner removal, room closure, and leaving.
 - Existing one-to-one `chats` and `messages` collections are unchanged.
 
@@ -34,5 +35,7 @@ firebase deploy --only firestore:rules
 6. Confirm only the owner can remove other members or close the room.
 7. Confirm leaving removes the room from that account's room list.
 8. Confirm the existing one-to-one chat list and messages still work.
+
+The Firestore rules enforce per-user attempt throttling. Per-IP throttling is not provided by direct Firestore access; that requires a trusted backend or another edge enforcement layer.
 
 Automated tests verify the room-code helpers, UI hooks and security-rule structure. They do not replace Firebase Emulator or two-device integration tests.
