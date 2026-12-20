@@ -41,6 +41,7 @@ test("member limits accept only whole numbers from 2 to 50", () => {
 test("room authorization is membership-scoped and code documents cannot be listed", () => {
   assert.match(rules, /match \/rooms\/{roomId}/);
   assert.match(rules, /allow get: if isRoomMember\(roomId\)/);
+  assert.match(rules, /memberUid == request\.auth\.uid/);
   assert.match(rules, /resource\.data\.visibility == "public" && resource\.data\.status == "open"/);
   assert.match(rules, /match \/room_codes\/{code}/);
   assert.match(rules, /allow list: if false/);
@@ -53,10 +54,11 @@ test("joining a room requires an open public room, a valid code mapping and avai
   assert.match(rules, /getAfter\(.*member_count/s);
 });
 
-test("room-code attempts are limited to five per signed-in user in ten minutes", () => {
+test("room joins require a per-user attempt record limited to five in ten minutes", () => {
   assert.match(rules, /match \/room_join_limits\/{limitId}/);
   assert.match(rules, /duration\.value\(10, 'm'\)/);
   assert.match(rules, /request\.resource\.data\.attempts <= 5/);
+  assert.match(rules, /getAfter\(roomJoinLimitPath\(request\.auth\.uid\)\)/);
   assert.match(app, /room_join_limits/);
   assert.match(app, /previous\.attempts >= 5/);
 });
