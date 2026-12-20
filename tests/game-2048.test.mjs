@@ -5,6 +5,10 @@ import {
 } from "../game-2048-logic.mjs";
 
 const fixedRandom = () => 0;
+function lastEmptyRandom() {
+  const values = [0.999999, 0];
+  return () => values.shift() ?? 0;
+}
 function boardState(cells, score = 0, extra = {}) {
   return { cells: [...cells], score, status: "playing", won: false, continued: false, ...extra };
 }
@@ -21,23 +25,23 @@ test("starts with exactly two tiles valued 2 or 4", () => {
 
 test("slides and compacts tiles in all four directions", () => {
   const base = [0, 2, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0];
-  const left = move2048(boardState(base), "left", fixedRandom);
+  const left = move2048(boardState(base), "left", lastEmptyRandom());
   assert.deepEqual(left.cells.slice(0, 4), [2, 0, 0, 0]);
   assert.deepEqual(left.cells.slice(8, 12), [4, 0, 0, 0]);
-  const right = move2048(boardState(base), "right", fixedRandom);
+  const right = move2048(boardState(base), "right", lastEmptyRandom());
   assert.deepEqual(right.cells.slice(0, 4), [0, 0, 0, 2]);
   assert.deepEqual(right.cells.slice(8, 12), [0, 0, 0, 4]);
-  const up = move2048(boardState(base), "up", fixedRandom);
+  const up = move2048(boardState(base), "up", lastEmptyRandom());
   assert.equal(up.cells[1], 2);
   assert.equal(up.cells[5], 4);
-  const down = move2048(boardState(base), "down", fixedRandom);
+  const down = move2048(boardState(base), "down", lastEmptyRandom());
   assert.equal(down.cells[9], 2);
   assert.equal(down.cells[13], 4);
 });
 
 test("merges equal neighbours once per move and adds merged values to score", () => {
   const cells = [2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-  const next = move2048(boardState(cells), "left", fixedRandom);
+  const next = move2048(boardState(cells), "left", lastEmptyRandom());
   assert.deepEqual(next.cells.slice(0, 4), [4, 4, 0, 0]);
   assert.equal(next.score, 8);
   assert.equal(countTiles(next.cells), 3);
@@ -45,7 +49,7 @@ test("merges equal neighbours once per move and adds merged values to score", ()
 
 test("a newly merged tile cannot merge a second time in the same move", () => {
   const cells = [2, 2, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-  const next = move2048(boardState(cells), "left", fixedRandom);
+  const next = move2048(boardState(cells), "left", lastEmptyRandom());
   assert.deepEqual(next.cells.slice(0, 4), [4, 4, 0, 0]);
   assert.equal(next.score, 4);
 });
@@ -90,7 +94,7 @@ test("detects a full board with no legal moves", () => {
 });
 
 test("marks game over after a successful move leaves no available moves", () => {
-  const cells = [2, 4, 2, 4, 4, 2, 4, 2, 2, 4, 2, 4, 4, 2, 4, 0];
+  const cells = [2, 4, 2, 4, 4, 2, 4, 2, 2, 4, 2, 4, 2, 4, 2, 0];
   const values = [0, 0.95];
   const spawnFour = () => values.shift() ?? 0;
   const next = move2048(boardState(cells), "right", spawnFour);
