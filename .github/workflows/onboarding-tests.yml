@@ -8,6 +8,10 @@ on:
       - "onboarding.js"
       - "onboarding-validation.mjs"
       - "rooms-validation.mjs"
+      - "chat-validation.mjs"
+      - "firestore.indexes.json"
+      - "firebase.json"
+      - "storage.rules"
       - "permissions.js"
       - "tests/**"
       - "firestore.rules"
@@ -17,6 +21,10 @@ on:
       - "index.html"
       - "onboarding.js"
       - "onboarding-validation.mjs"
+      - "chat-validation.mjs"
+      - "firestore.indexes.json"
+      - "firebase.json"
+      - "storage.rules"
       - "tests/**"
       - ".github/workflows/onboarding-tests.yml"
   workflow_dispatch:
@@ -43,6 +51,7 @@ jobs:
           node --input-type=module --check < onboarding.js
           node --check onboarding-validation.mjs
           node --check rooms-validation.mjs
+          node --check chat-validation.mjs
           node --input-type=module --check < permissions.js
       - name: Check inline app module syntax
         run: |
@@ -55,6 +64,6 @@ jobs:
           NODE
           node --check /tmp/kakarot-inline.mjs
       - name: Run onboarding and permission tests
-        run: node --test tests/onboarding-validation.test.mjs tests/permissions.test.mjs tests/terms.test.mjs tests/rooms.test.mjs
+        run: node --test tests/onboarding-validation.test.mjs tests/permissions.test.mjs tests/terms.test.mjs tests/rooms.test.mjs tests/chat.test.mjs
       - name: Run Rooms Firestore emulator integration tests
-        run: npx firebase emulators:exec --only firestore --project demo-kakarot-chat "node --test tests/rooms-emulator.test.mjs"
+        run: npx firebase emulators:exec --only firestore --project demo-kakarot-chat "node --test tests/rooms-emulator.test.mjs tests/chat-emulator.test.mjs"
