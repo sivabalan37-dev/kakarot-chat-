@@ -65,7 +65,8 @@ test("room joins require a per-user attempt record limited to five in ten minute
 
 test("room expiry is immutable and enforced on joins and messages", () => {
   assert.match(rules, /expires_at is timestamp/);
-  assert.match(rules, /request\.resource\.data\.expires_at > request\.time/);
+  assert.match(rules, /request\.resource\.data\.expires_at >= request\.time \+ duration\.value\(59, 'm'\)/);
+  assert.match(rules, /request\.resource\.data\.expires_at <= request\.time \+ duration\.value\(7, 'd'\)/);
   assert.match(rules, /resource\.data\.expires_at > request\.time/);
   assert.match(app, /roomExpiry/);
   assert.match(app, /Timestamp\.fromMillis\(Date\.now\(\) \+ expiryMs\)/);
