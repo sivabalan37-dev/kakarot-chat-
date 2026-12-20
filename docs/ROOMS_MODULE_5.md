@@ -6,7 +6,7 @@
 - Six-character room codes using an unambiguous 32-character alphabet.
 - Collision-safe code allocation using a Firestore transaction and a dedicated `room_codes` mapping.
 - Joining by code, with transactionally updated membership counts and per-user room indexes.
-- Firestore-enforced limit of five room-code attempts per signed-in user per ten-minute window.
+- Five room-join attempts per signed-in user per ten-minute window, checked in the membership transaction. Known code documents remain readable to authenticated users; direct read-abuse and per-IP throttling require a trusted backend or edge layer.
 - Room expiry options of 1 hour, 24 hours or 7 days; expired rooms reject new joins and messages.
 - Member-only room and message reads, member-only message sending, owner removal, room closure, and leaving.
 - Existing one-to-one `chats` and `messages` collections are unchanged.
