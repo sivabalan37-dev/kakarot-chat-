@@ -31,7 +31,7 @@ jobs:
       - name: Prepare web files and bundle native bridges
         run: |
           mkdir -p www
-          cp index.html onboarding.js onboarding-validation.mjs rooms-validation.mjs chat-validation.mjs calls.js calls-validation.mjs permissions.js games.mjs snake-logic.mjs snake-game.mjs tic-tac-toe-logic.mjs tic-tac-toe-game.mjs connect-four-logic.mjs connect-four-game.mjs memory-match-logic.mjs memory-match-game.mjs game-2048-logic.mjs game-2048-game.mjs mine-finder-logic.mjs mine-finder-game.mjs www/
+          cp index.html onboarding.js onboarding-validation.mjs rooms-validation.mjs chat-validation.mjs calls.js calls-validation.mjs permissions.js games.mjs snake-logic.mjs snake-game.mjs tic-tac-toe-logic.mjs tic-tac-toe-game.mjs connect-four-logic.mjs connect-four-game.mjs memory-match-logic.mjs memory-match-game.mjs game-2048-logic.mjs game-2048-game.mjs mine-finder-logic.mjs mine-finder-game.mjs sudoku-logic.mjs sudoku-game.mjs www/
           cat > native-auth-entry.js <<'EOF'
           import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
           window.KCFirebaseAuthentication = FirebaseAuthentication;
@@ -196,7 +196,9 @@ jobs:
           node --check game-2048-game.mjs
           node --check mine-finder-logic.mjs
           node --check mine-finder-game.mjs
-          node --test tests/onboarding-validation.test.mjs tests/permissions.test.mjs tests/terms.test.mjs tests/rooms.test.mjs tests/chat.test.mjs tests/calls.test.mjs tests/games.test.mjs tests/snake.test.mjs tests/tic-tac-toe.test.mjs tests/connect-four.test.mjs tests/memory-match.test.mjs tests/game-2048.test.mjs tests/mine-finder.test.mjs
+          node --check sudoku-logic.mjs
+          node --check sudoku-game.mjs
+          node --test tests/onboarding-validation.test.mjs tests/permissions.test.mjs tests/terms.test.mjs tests/rooms.test.mjs tests/chat.test.mjs tests/calls.test.mjs tests/games.test.mjs tests/snake.test.mjs tests/tic-tac-toe.test.mjs tests/connect-four.test.mjs tests/memory-match.test.mjs tests/game-2048.test.mjs tests/mine-finder.test.mjs tests/sudoku.test.mjs
           node <<'NODE'
           const fs = require('fs');
           const html = fs.readFileSync('index.html', 'utf8');
