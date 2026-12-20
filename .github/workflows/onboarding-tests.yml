@@ -13,6 +13,8 @@ on:
       - "calls-validation.mjs"
       - "tests/notifications.test.mjs"
       - "tests/notifications-emulator.test.mjs"
+      - "tests/security.test.mjs"
+      - "tests/security-emulator.test.mjs"
       - "firestore.indexes.json"
       - "firebase.json"
       - "storage.rules"
@@ -32,6 +34,8 @@ on:
       - "permissions.js"
       - "tests/notifications.test.mjs"
       - "tests/notifications-emulator.test.mjs"
+      - "tests/security.test.mjs"
+      - "tests/security-emulator.test.mjs"
       - "firestore.indexes.json"
       - "firebase.json"
       - "storage.rules"
@@ -76,6 +80,6 @@ jobs:
           NODE
           node --check /tmp/kakarot-inline.mjs
       - name: Run onboarding and permission tests
-        run: node --test tests/onboarding-validation.test.mjs tests/permissions.test.mjs tests/terms.test.mjs tests/rooms.test.mjs tests/chat.test.mjs tests/calls.test.mjs tests/notifications.test.mjs
+        run: node --test tests/onboarding-validation.test.mjs tests/permissions.test.mjs tests/terms.test.mjs tests/rooms.test.mjs tests/chat.test.mjs tests/calls.test.mjs tests/notifications.test.mjs tests/security.test.mjs
       - name: Run Rooms Firestore emulator integration tests
-        run: npx firebase emulators:exec --only firestore --project demo-kakarot-chat "node --test tests/rooms-emulator.test.mjs tests/chat-emulator.test.mjs tests/calls-emulator.test.mjs tests/notifications-emulator.test.mjs"
+        run: npx firebase emulators:exec --only firestore --project demo-kakarot-chat "node --test tests/rooms-emulator.test.mjs tests/chat-emulator.test.mjs tests/calls-emulator.test.mjs tests/notifications-emulator.test.mjs tests/security-emulator.test.mjs"
