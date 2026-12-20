@@ -54,6 +54,41 @@ service cloud.firestore {
           )
         )
       );
+      match /notifications/{notificationId} {
+        allow get, list: if mine(uid);
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly([
+            'notification_id', 'type', 'chat_id', 'message_id', 'sender_id',
+            'sender_username', 'preview', 'created_at', 'read', 'read_at'
+          ])
+          && request.resource.data.keys().hasAll([
+            'notification_id', 'type', 'chat_id', 'message_id', 'sender_id',
+            'sender_username', 'preview', 'created_at', 'read', 'read_at'
+          ])
+          && request.resource.data.notification_id == notificationId
+          && request.resource.data.type == 'message'
+          && request.resource.data.sender_id == request.auth.uid
+          && request.resource.data.sender_id != uid
+          && request.resource.data.chat_id is string
+          && existsAfter(/databases/$(database)/documents/messages/$(request.resource.data.message_id))
+          && getAfter(/databases/$(database)/documents/messages/$(request.resource.data.message_id)).data.chat_id == request.resource.data.chat_id
+          && getAfter(/databases/$(database)/documents/messages/$(request.resource.data.message_id)).data.sender_id == request.auth.uid
+          && getAfter(/databases/$(database)/documents/messages/$(request.resource.data.message_id)).data.receiver_id == uid
+          && request.resource.data.sender_username is string
+          && request.resource.data.sender_username.size() <= 32
+          && request.resource.data.preview is string
+          && request.resource.data.preview.size() <= 120
+          && request.resource.data.created_at == request.time
+          && request.resource.data.read == false
+          && request.resource.data.read_at == null;
+        allow update: if mine(uid)
+          && resource.data.read == false
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'read_at'])
+          && request.resource.data.read == true
+          && request.resource.data.read_at == request.time;
+        allow delete: if mine(uid);
+      }
+
       match /blocked/{other} { allow read, write: if mine(uid); }
 
       // User-owned room index makes the Rooms list efficient without exposing all rooms.
