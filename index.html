@@ -1494,6 +1494,7 @@ async function startDirectCall(kind) {
         });
       }
       c.exists = true;
+      listen(c);
     }
     if (cur !== c) return;
     await callsController.startCall({ chatId: c.chat_id, peer: c.p, kind });
