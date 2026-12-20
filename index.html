@@ -240,6 +240,7 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
 <main id="settings" class="screen" hidden>
   <header><button id="settingsBack" aria-label="Back to profile">←</button><b>Settings · Permissions</b></header>
   <p class="empty">Kakarot asks only when a feature needs access. Declining a permission does not prevent you from using other parts of the app.</p>
+  <button id="pushEnable" type="button">Enable push alerts on this device</button>
   <section id="permissionList" class="permission-list" aria-live="polite"></section>
 </main>
 
@@ -637,6 +638,7 @@ $("#openSettings").onclick = async () => {
   await renderPermissionSettings();
 };
 $("#settingsBack").onclick = () => { renderProfile(); show("profile"); };
+$("#pushEnable").onclick = () => enablePush(true);
 async function renderPermissionSettings() {
   const box = $("#permissionList");
   box.replaceChildren(h("p", { class: "empty" }, "Checking permission status…"));
@@ -1645,11 +1647,9 @@ async function enablePush(ask) {
       }
     } else return;
     if (pushToken && me) await updateDoc(doc(db, "users", me.uid), { fcm_tokens: arrayUnion(pushToken) });
-    bell.hidden = !!pushToken;
     if (ask) toast(pushToken ? "Notifications are on." : "Notifications are blocked. Allow them in your browser or phone settings.");
   } catch (e) {
     console.error("Push setup failed:", e);
-    bell.hidden = false;
     if (ask) toast("Could not turn on notifications.");
   }
 }
