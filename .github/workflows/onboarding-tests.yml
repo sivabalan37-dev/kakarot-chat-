@@ -7,6 +7,7 @@ on:
       - "index.html"
       - "onboarding.js"
       - "onboarding-validation.mjs"
+      - "permissions.js"
       - "tests/**"
       - "firestore.rules"
       - ".github/workflows/onboarding-tests.yml"
@@ -33,6 +34,7 @@ jobs:
         run: |
           node --input-type=module --check < onboarding.js
           node --check onboarding-validation.mjs
+          node --input-type=module --check < permissions.js
       - name: Check inline app module syntax
         run: |
           node <<'NODE'
@@ -43,5 +45,5 @@ jobs:
           fs.writeFileSync('/tmp/kakarot-inline.mjs', match[1]);
           NODE
           node --check /tmp/kakarot-inline.mjs
-      - name: Run username validation tests
-        run: node --test tests/onboarding-validation.test.mjs
+      - name: Run onboarding and permission tests
+        run: node --test tests/onboarding-validation.test.mjs tests/permissions.test.mjs
