@@ -126,6 +126,33 @@ export async function requestPermission(name) {
   return result;
 }
 
+// Request a live stream only after a call is started or accepted. Unlike the settings
+// permission check, this returns the stream so WebRTC can use it without prompting twice.
+export async function requestCallMedia(kind) {
+  if (kind !== "audio" && kind !== "video") throw new Error("Unsupported call type");
+  const permissions = kind === "video" ? ["microphone", "camera"] : ["microphone"];
+  for (const name of permissions) {
+    if (!(await explainPermission(name))) return null;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    throw new Error("Live calls are not supported in this browser or app version.");
+  }
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      video: kind === "video"
+        ? { facingMode: { ideal: "user" }, width: { ideal: 640 }, height: { ideal: 480 } }
+        : false
+    });
+  } catch (error) {
+    if (error && (error.name === "NotAllowedError" || error.name === "PermissionDeniedError")) {
+      const go = window.confirm("Camera or microphone access is blocked. Open your device or browser settings to change it?");
+      if (go) await openSettings();
+    }
+    throw error;
+  }
+}
+
 export async function getPermissionStatus(name) {
   if (!RATIONALES[name]) throw new Error("Unsupported permission");
   return status(name);
