@@ -16,6 +16,8 @@ on:
       - "memory-match-game.mjs"
       - "game-2048-logic.mjs"
       - "game-2048-game.mjs"
+      - "mine-finder-logic.mjs"
+      - "mine-finder-game.mjs"
       - "onboarding.js"
       - "onboarding-validation.mjs"
       - "rooms-validation.mjs"
@@ -47,6 +49,8 @@ on:
       - "memory-match-game.mjs"
       - "game-2048-logic.mjs"
       - "game-2048-game.mjs"
+      - "mine-finder-logic.mjs"
+      - "mine-finder-game.mjs"
       - "onboarding.js"
       - "onboarding-validation.mjs"
       - "chat-validation.mjs"
@@ -99,6 +103,8 @@ jobs:
           node --check memory-match-game.mjs
           node --check game-2048-logic.mjs
           node --check game-2048-game.mjs
+          node --check mine-finder-logic.mjs
+          node --check mine-finder-game.mjs
           node --input-type=module --check < calls.js
           node --check calls-validation.mjs
           node --input-type=module --check < permissions.js
@@ -113,6 +119,6 @@ jobs:
           NODE
           node --check /tmp/kakarot-inline.mjs
       - name: Run onboarding and permission tests
-        run: node --test tests/onboarding-validation.test.mjs tests/permissions.test.mjs tests/terms.test.mjs tests/rooms.test.mjs tests/chat.test.mjs tests/calls.test.mjs tests/notifications.test.mjs tests/security.test.mjs tests/games.test.mjs tests/snake.test.mjs tests/tic-tac-toe.test.mjs tests/connect-four.test.mjs tests/memory-match.test.mjs tests/game-2048.test.mjs
+        run: node --test tests/onboarding-validation.test.mjs tests/permissions.test.mjs tests/terms.test.mjs tests/rooms.test.mjs tests/chat.test.mjs tests/calls.test.mjs tests/notifications.test.mjs tests/security.test.mjs tests/games.test.mjs tests/snake.test.mjs tests/tic-tac-toe.test.mjs tests/connect-four.test.mjs tests/memory-match.test.mjs tests/game-2048.test.mjs tests/mine-finder.test.mjs
       - name: Run Rooms Firestore emulator integration tests
         run: npx firebase emulators:exec --only firestore --project demo-kakarot-chat "node --test tests/rooms-emulator.test.mjs tests/chat-emulator.test.mjs tests/calls-emulator.test.mjs tests/notifications-emulator.test.mjs tests/security-emulator.test.mjs"
