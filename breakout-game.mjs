@@ -33,18 +33,19 @@ export function createBreakoutController(root) {
     const name=map[event.key];if(name){event.preventDefault();action(name);}
   }
   function onPointer(event){
+    if(event.type==="pointermove"&&event.buttons===0)return;
     if(event.target.closest("button"))return;
     const rect=arena.getBoundingClientRect();if(!rect.width)return;
     const position=((event.clientX-rect.left)/rect.width)*100;
     state=setBreakoutPaddle(state,position);render();
   }
   function onVisibility(){if(document.hidden&&state.status==="playing"){state=pauseBreakout(state);render();}}
-  root.addEventListener("click",onClick);arena.addEventListener("pointerdown",onPointer);document.addEventListener("keydown",onKey);document.addEventListener("visibilitychange",onVisibility);
+  root.addEventListener("click",onClick);arena.addEventListener("pointerdown",onPointer);arena.addEventListener("pointermove",onPointer);document.addEventListener("keydown",onKey);document.addEventListener("visibilitychange",onVisibility);
   buildBricks();render();
   return {
     start(){render();},
     restart(){state=resetBreakout();render();},
     getState(){return state;},
-    destroy(){if(destroyed)return;destroyed=true;stop();root.removeEventListener("click",onClick);arena.removeEventListener("pointerdown",onPointer);document.removeEventListener("keydown",onKey);document.removeEventListener("visibilitychange",onVisibility);layer.replaceChildren();}
+    destroy(){if(destroyed)return;destroyed=true;stop();root.removeEventListener("click",onClick);arena.removeEventListener("pointerdown",onPointer);arena.removeEventListener("pointermove",onPointer);document.removeEventListener("keydown",onKey);document.removeEventListener("visibilitychange",onVisibility);layer.replaceChildren();}
   };
 }
