@@ -53,6 +53,14 @@ test("joining a room requires an open public room, a valid code mapping and avai
   assert.match(rules, /getAfter\(.*member_count/s);
 });
 
+test("room-code attempts are limited to five per signed-in user in ten minutes", () => {
+  assert.match(rules, /match \/room_join_limits\/{limitId}/);
+  assert.match(rules, /duration\.value\(10, 'm'\)/);
+  assert.match(rules, /request\.resource\.data\.attempts <= 5/);
+  assert.match(app, /room_join_limits/);
+  assert.match(app, /previous\.attempts >= 5/);
+});
+
 test("room messages require current membership and an open room to send", () => {
   assert.match(rules, /match \/messages\/{messageId}/);
   const roomRules = rules.slice(rules.indexOf("match /rooms/{roomId} {"));
