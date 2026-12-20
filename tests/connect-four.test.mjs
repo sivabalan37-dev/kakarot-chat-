@@ -54,12 +54,12 @@ test("returns a draw when the board is full without a winning line", () => {
   const board = Array(42).fill("R");
   assert.throws(() => getConnectFourOutcome([]), TypeError);
   const noWin = [
-    "R","R","Y","Y","R","R","Y",
     "Y","Y","R","R","Y","Y","R",
-    "R","R","Y","Y","R","R","Y",
-    "Y","Y","R","R","Y","Y","R",
-    "R","R","Y","Y","R","R","Y",
-    "Y","Y","R","R","Y","Y","R"
+    "R","Y","Y","R","R","Y","Y",
+    "Y","R","R","Y","Y","R","Y",
+    "Y","R","Y","Y","R","R","Y",
+    "Y","Y","R","Y","Y","R","R",
+    "R","Y","Y","R","Y","Y","R"
   ];
   assert.equal(getConnectFourOutcome(noWin).status, "draw");
   assert.equal(board.length, 42);
