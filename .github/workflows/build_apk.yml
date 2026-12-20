@@ -31,7 +31,7 @@ jobs:
       - name: Prepare web files and bundle native bridges
         run: |
           mkdir -p www
-          cp index.html onboarding.js onboarding-validation.mjs rooms-validation.mjs permissions.js www/
+          cp index.html onboarding.js onboarding-validation.mjs rooms-validation.mjs chat-validation.mjs permissions.js www/
           cat > native-auth-entry.js <<'EOF'
           import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
           window.KCFirebaseAuthentication = FirebaseAuthentication;
@@ -181,7 +181,7 @@ jobs:
           node --input-type=module --check < permissions.js
           node --check onboarding-validation.mjs
           node --check rooms-validation.mjs
-          node --test tests/onboarding-validation.test.mjs tests/permissions.test.mjs tests/terms.test.mjs tests/rooms.test.mjs
+          node --test tests/onboarding-validation.test.mjs tests/permissions.test.mjs tests/terms.test.mjs tests/rooms.test.mjs tests/chat.test.mjs
           node <<'NODE'
           const fs = require('fs');
           const html = fs.readFileSync('index.html', 'utf8');
