@@ -37,7 +37,7 @@ jobs:
           distribution: temurin
           java-version: "21"
       - name: Install Firestore emulator test dependencies
-        run: npm install --no-save firebase-tools firebase@11.10.0 @firebase/rules-unit-testing
+        run: npm install --no-save firebase-tools firebase@11.10.0 @firebase/rules-unit-testing@4.0.1
       - name: Check onboarding module syntax
         run: |
           node --input-type=module --check < onboarding.js
