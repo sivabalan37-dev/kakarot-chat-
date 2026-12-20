@@ -46,4 +46,4 @@ jobs:
           NODE
           node --check /tmp/kakarot-inline.mjs
       - name: Run onboarding and permission tests
-        run: node --test tests/onboarding-validation.test.mjs tests/permissions.test.mjs
+        run: node --test tests/onboarding-validation.test.mjs tests/permissions.test.mjs tests/terms.test.mjs
