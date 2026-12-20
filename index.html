@@ -248,6 +248,23 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
 .sudoku-help{text-align:center;color:var(--mut);font-size:12px;line-height:1.45;margin:10px auto;max-width:430px}
 @media(max-width:360px){.sudoku-content{padding-left:6px;padding-right:6px}.sudoku-pad{gap:3px}.sudoku-pad button{min-height:40px;font-size:15px}}
 
+
+/* Module 11.8 — Block Drop */
+.block-drop-content{flex:1;min-height:0;overflow:auto;padding:10px 12px 20px}
+.block-drop-status{text-align:center;min-height:34px;color:#d5ddf5;font-weight:700;padding:7px}
+.block-drop-stats{display:flex;justify-content:center;gap:clamp(12px,5vw,28px);margin:8px auto 12px;text-align:center}
+.block-drop-stat{display:flex;flex-direction:column;gap:3px;color:var(--mut);font-size:12px}
+.block-drop-stat strong{font-size:19px;color:var(--text);font-variant-numeric:tabular-nums}
+.block-drop-board{width:min(82vw,340px);aspect-ratio:1/2;margin:0 auto;background:#111a2d;border:2px solid #60749b;border-radius:7px;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(20,minmax(0,1fr));gap:1px;padding:3px}
+.block-drop-cell{min-width:0;min-height:0;background:#26334b;border-radius:2px}
+.block-drop-cell.filled{border:1px solid #ffffff55;box-shadow:inset 0 1px 2px #ffffff44}
+.block-drop-cell.piece-i{background:#31c7d8}.block-drop-cell.piece-o{background:#f3cf45}.block-drop-cell.piece-t{background:#a875df}.block-drop-cell.piece-s{background:#61c879}.block-drop-cell.piece-z{background:#e46b70}.block-drop-cell.piece-j{background:#5b91e8}.block-drop-cell.piece-l{background:#e99a50}
+.block-drop-controls{width:min(100%,360px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px auto}
+.block-drop-controls button{min-height:46px;font-size:17px;font-weight:800;touch-action:manipulation}
+.block-drop-actions{display:flex;gap:8px;justify-content:center;margin:8px auto;max-width:360px}
+.block-drop-actions button{flex:1;min-height:42px}
+.block-drop-help{text-align:center;color:var(--mut);font-size:12px;line-height:1.45;max-width:360px;margin:10px auto}
+
 </style>
 </head>
 <body>
@@ -575,6 +592,32 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
   </div>
 </main>
 
+
+<main id="blockDropGame" class="screen" hidden>
+  <header><button id="blockDropBack" type="button" aria-label="Back to Game Library">←</button><b>Block Drop</b><span></span></header>
+  <div class="block-drop-content">
+    <p id="blockDropStatus" class="block-drop-status" role="status" aria-live="polite">Use the buttons or keyboard to move and rotate.</p>
+    <div class="block-drop-stats">
+      <div class="block-drop-stat">SCORE<strong id="blockDropScore">0</strong></div>
+      <div class="block-drop-stat">LINES<strong id="blockDropLines">0</strong></div>
+      <div class="block-drop-stat">LEVEL<strong id="blockDropLevel">1</strong></div>
+    </div>
+    <div id="blockDropBoard" class="block-drop-board" role="img" aria-label="Falling block game board"></div>
+    <div class="block-drop-controls">
+      <button type="button" data-block-action="left" aria-label="Move left">←</button>
+      <button type="button" data-block-action="rotate" aria-label="Rotate">↻</button>
+      <button type="button" data-block-action="right" aria-label="Move right">→</button>
+      <button type="button" data-block-action="down" aria-label="Soft drop">↓</button>
+    </div>
+    <div class="block-drop-actions">
+      <button id="blockDropPause" type="button" data-block-action="pause">Pause</button>
+      <button id="blockDropHardDrop" type="button" data-block-action="drop">Hard drop</button>
+      <button id="blockDropRestart" class="pri" type="button" data-block-action="restart">New game</button>
+    </div>
+    <p class="block-drop-help">Keyboard: ← → move, ↓ soft drop, ↑ rotate, Space hard drop, P pause. The game pauses when you leave the app.</p>
+  </div>
+</main>
+
 <dialog id="notificationDialog" class="call-dialog" aria-labelledby="notificationTitle">
   <h2 id="notificationTitle">Notifications</h2>
   <p id="notificationStatus" role="status" aria-live="polite">Your recent message alerts</p>
@@ -719,6 +762,7 @@ import { createMemoryMatchController } from "./memory-match-game.mjs";
 import { create2048Controller } from "./game-2048-game.mjs";
 import { createMineFinderController } from "./mine-finder-game.mjs";
 import { createSudokuController } from "./sudoku-game.mjs";
+import { createBlockDropController } from "./block-drop-game.mjs";
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
 
 window.__kc = 1; // tells the safety net above that the app script started (so Firebase was downloaded)
@@ -774,6 +818,7 @@ let memoryMatchController = null;
 let game2048Controller = null;
 let mineFinderController = null;
 let sudokuController = null;
+let blockDropController = null;
 const cache = {};
 
 /* ---------- Login ---------- */
@@ -848,6 +893,10 @@ async function onUser(u) {
   if (sudokuController) {
     sudokuController.destroy();
     sudokuController = null;
+  }
+  if (blockDropController) {
+    blockDropController.destroy();
+    blockDropController = null;
   }
   unsubs.forEach((f) => f()); unsubs = []; clearInterval(beat); closeChat(); stopRoomSubscriptions();
   if (notificationUnsub) notificationUnsub(); notificationUnsub = null; notificationItems = [];
@@ -1091,6 +1140,11 @@ function playSelectedGame() {
     show("sudokuGame");
     sudokuController.start();
   }
+  if (selectedGameId === "block-drop") {
+    if (!blockDropController) blockDropController = createBlockDropController($("#blockDropGame"));
+    show("blockDropGame");
+    blockDropController.start();
+  }
 }
 
 const onboarding = createOnboardingController({
@@ -1220,6 +1274,13 @@ $("#sudokuBack").onclick = () => {
   if (sudokuController) {
     sudokuController.destroy();
     sudokuController = null;
+  }
+  show("games");
+};
+$("#blockDropBack").onclick = () => {
+  if (blockDropController) {
+    blockDropController.destroy();
+    blockDropController = null;
   }
   show("games");
 };
