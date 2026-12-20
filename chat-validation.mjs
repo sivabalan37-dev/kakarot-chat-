@@ -2,10 +2,10 @@ export const MAX_CHAT_TEXT_LENGTH = 4000;
 export const MAX_ATTACHMENT_BYTES = 15 * 1024 * 1024;
 export const MESSAGE_EDIT_WINDOW_MS = 15 * 60 * 1000;
 
-const BLOCKED_EXTENSIONS = /\.(exe|apk|bat|cmd|com|msi|mjs|js|html?|jar|sh|ps1|vbs|dmg)$/i;
+const BLOCKED_EXTENSIONS = /\.(exe|apk|bat|cmd|com|msi|mjs|js|html?|jar|sh|ps1|vbs|dmg|svgz?|xml)$/i;
 const ALLOWED_MIME = [
-  /^image\//,
-  /^audio\//,
+  /^image\/(png|jpeg|gif|webp|avif|heic|heif)$/,
+  /^audio\/(mpeg|mp4|ogg|wav|webm|aac|flac|x-m4a)$/,
   /^video\/mp4$/,
   /^text\/plain$/,
   /^application\/pdf$/,
@@ -55,4 +55,21 @@ export function canEditMessage(message, userId, now = Date.now()) {
   if (message.attachment_url) return false;
   const sent = millis(message.sent_at);
   return Number.isFinite(sent) && now >= sent && now - sent <= MESSAGE_EDIT_WINDOW_MS;
+}
+
+
+export function isSafeAttachmentUrl(value, objectPath = "") {
+  if (typeof value !== "string" || value.length > 2048) return false;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.hostname !== "firebasestorage.googleapis.com") return false;
+    const marker = "/o/";
+    const index = url.pathname.indexOf(marker);
+    if (index < 0) return false;
+    const storedPath = decodeURIComponent(url.pathname.slice(index + marker.length));
+    return storedPath.startsWith("chat_uploads/")
+      && (!objectPath || storedPath === objectPath);
+  } catch {
+    return false;
+  }
 }
