@@ -74,7 +74,7 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
 .primer-item strong{display:block}
 @media(max-width:420px){.onboard{padding:14px 12px}.onboard-card{padding:16px}.onboard h2{font-size:21px}.terms-scroll{height:50dvh}}
 
-.permission-list{display:grid;gap:12px;padding:12px 0}.permission-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px}.permission-row>div{min-width:0}.permission-row small{white-space:normal;margin-top:3px}.permission-dialog{width:min(90vw,420px);background:var(--panel);color:var(--tx);border:1px solid var(--line);border-radius:16px;padding:20px}.permission-dialog::backdrop{background:#000a}.permission-dialog p{color:#d5ddf5;line-height:1.5}.permission-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}@media(max-width:420px){.permission-row{align-items:flex-start;flex-direction:column}.permission-row button{width:100%}}\n</style>
+.room-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}.room-grid{display:grid;gap:10px}.room-inline{display:flex;gap:8px;align-items:center}.room-inline>*{min-width:0;flex:1}.room-section{border-top:1px solid var(--line);padding:12px 0}.room-code{font-size:20px;letter-spacing:3px;color:var(--orange);font-weight:800}.room-members{display:grid;gap:8px}.room-member{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.room-member>span:first-child{flex:1}.room-messages{flex:1;min-height:160px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:12px 0}.room-message{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 12px;max-width:90%;overflow-wrap:anywhere}.room-message.mine{align-self:flex-end;background:var(--blue)}.room-message small{font-size:11px;margin-top:3px}.room-note{color:var(--mut);font-size:13px;line-height:1.45}.room-actions{display:flex;gap:8px;flex-wrap:wrap}.room-actions button{flex:1}.danger{border-color:#a44;color:#ffaaa5}.permission-list{display:grid;gap:12px;padding:12px 0}.permission-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px}.permission-row>div{min-width:0}.permission-row small{white-space:normal;margin-top:3px}.permission-dialog{width:min(90vw,420px);background:var(--panel);color:var(--tx);border:1px solid var(--line);border-radius:16px;padding:20px}.permission-dialog::backdrop{background:#000a}.permission-dialog p{color:#d5ddf5;line-height:1.5}.permission-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}@media(max-width:420px){.permission-row{align-items:flex-start;flex-direction:column}.permission-row button{width:100%}}\n</style>
 </head>
 <body>
 <main id="splash" class="screen"><div class="logo">Kakarot Chat</div><small id="slow" hidden>Connecting…</small></main>
@@ -167,7 +167,7 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
 </main>
 
 <main id="home" class="screen" hidden>
-  <header><b>Kakarot Chat</b><button id="bell" class="plain" aria-label="Turn on notifications" hidden>🔔</button><button id="me" class="plain" aria-label="Your profile"></button></header>
+  <header><b>Kakarot Chat</b><button id="roomsOpen" type="button">Rooms</button><button id="bell" class="plain" aria-label="Turn on notifications" hidden>🔔</button><button id="me" class="plain" aria-label="Your profile"></button></header>
   <input id="q" type="search" placeholder="Search by username or full email" autocomplete="off">
   <div id="results"></div>
   <div id="list"></div>
@@ -196,6 +196,38 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
   <header><button id="settingsBack" aria-label="Back to profile">←</button><b>Settings · Permissions</b></header>
   <p class="empty">Kakarot asks only when a feature needs access. Declining a permission does not prevent you from using other parts of the app.</p>
   <section id="permissionList" class="permission-list" aria-live="polite"></section>
+</main>
+
+<main id="rooms" class="screen" hidden>
+  <header><button id="roomsBack" type="button" aria-label="Back to chats">←</button><b>Rooms</b><span></span></header>
+  <section class="room-card room-grid">
+    <h2 style="margin:0">Create a public room</h2>
+    <input id="roomName" maxlength="40" placeholder="Room name (1–40 characters)" aria-label="Room name">
+    <label>Maximum members
+      <input id="roomMaxMembers" type="number" min="2" max="50" step="1" value="10" aria-label="Maximum members">
+    </label>
+    <button id="roomCreate" class="pri" type="button">Create room</button>
+    <p class="room-note">Public rooms can be joined by anyone who has the six-character room code. Private rooms with password verification are not enabled until a trusted server endpoint is configured. A password check inside the app would not be secure.</p>
+  </section>
+  <section class="room-card room-grid">
+    <h2 style="margin:0">Join a room</h2>
+    <div class="room-inline"><input id="roomJoinCode" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="6-character code" aria-label="Room code"><button id="roomJoin" class="pri" type="button">Join</button></div>
+  </section>
+  <section class="room-section">
+    <h2 style="font-size:18px">Your rooms</h2>
+    <div id="myRooms"><p class="empty">Loading rooms…</p></div>
+  </section>
+</main>
+
+<main id="roomChat" class="screen" hidden>
+  <header><button id="roomChatBack" type="button" aria-label="Back to rooms">←</button><div style="flex:1;min-width:0"><b id="roomTitle">Room</b><small id="roomStatus"></small></div></header>
+  <div class="room-card">
+    <small>Room code</small><div id="roomCodeLabel" class="room-code"></div>
+    <div class="room-actions"><button id="roomClose" class="danger" type="button" hidden>Close room</button><button id="roomLeave" type="button">Leave room</button></div>
+  </div>
+  <section class="room-section"><b>Members</b><div id="roomMembers" class="room-members"></div></section>
+  <div id="roomMessages" class="room-messages" aria-live="polite"></div>
+  <form id="roomComposer" class="room-inline" style="padding:8px 0 14px"><input id="roomText" maxlength="4000" placeholder="Message this room" autocomplete="off"><button id="roomSend" class="pri" type="submit">Send</button></form>
 </main>
 
 <div id="toast" role="status" hidden></div>
@@ -231,7 +263,8 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
    All three imports must use the exact same version number - if you ever change it, change all three together. */
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithCredential, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where, orderBy, startAt, endAt, limit, onSnapshot, getDocs, serverTimestamp, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where, orderBy, startAt, endAt, limit, onSnapshot, getDocs, serverTimestamp, arrayUnion, arrayRemove, runTransaction } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { normalizeRoomCode, validateRoomName, validateMemberLimit, generateRoomCode } from "./rooms-validation.mjs";
 import { createOnboardingController } from "./onboarding.js";
 import { getPermissionStatus, requestPermission, showPermissionSettings, askForNotificationsOnce } from "./permissions.js";
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
@@ -276,6 +309,7 @@ const avatar = (p) => p.profile_photo ? h("img", { class: "av", src: p.profile_p
 const row = (p, sub, fn) => h("button", { class: "row", onclick: fn }, avatar(p), h("div", {}, h("div", {}, p.username), h("small", {}, sub)));
 
 let me = null, unsubs = [], beat = 0, cur = null;
+let roomListUnsub = null, roomViewUnsubs = [], activeRoomId = null;
 const cache = {};
 
 /* ---------- Login ---------- */
@@ -318,7 +352,7 @@ $("#go").onclick = $("#retry").onclick = login;
 
 // Runs on every app open (and on login/logout). Existing Firebase account IDs and chat records are preserved.
 async function onUser(u) {
-  unsubs.forEach((f) => f()); unsubs = []; clearInterval(beat); closeChat();
+  unsubs.forEach((f) => f()); unsubs = []; clearInterval(beat); closeChat(); stopRoomSubscriptions();
   onboarding.reset();
   if (!u) { me = null; return show("login"); }
   me = { uid: u.uid, email: u.email || "", username: "", profile_photo: u.photoURL || "" };
@@ -469,6 +503,9 @@ $("#me").onclick = () => {
   show("profile");
 };
 $("#pback").onclick = () => show("home");
+$("#roomsBack").onclick = () => show("home");
+$("#roomsOpen").onclick = openRooms;
+$("#roomChatBack").onclick = () => { stopRoomViewSubscriptions(); show("rooms"); };
 $("#openSettings").onclick = async () => {
   show("settings");
   await renderPermissionSettings();
@@ -499,6 +536,267 @@ async function renderPermissionSettings() {
   });
 }
 $("#out").onclick = async () => { await presence("offline"); await dropPush(); await signOut(auth); };
+
+
+/* ---------- Rooms module: public rooms with Firestore-enforced membership ---------- */
+function stopRoomViewSubscriptions() {
+  roomViewUnsubs.forEach((stop) => stop());
+  roomViewUnsubs = [];
+}
+function stopRoomSubscriptions() {
+  if (roomListUnsub) roomListUnsub();
+  roomListUnsub = null;
+  stopRoomViewSubscriptions();
+  activeRoomId = null;
+}
+function openRooms() {
+  show("rooms");
+  if (roomListUnsub) return;
+  roomListUnsub = onSnapshot(
+    query(collection(db, "users", me.uid, "room_memberships"), orderBy("joined_at", "desc"), limit(30)),
+    async (snapshot) => {
+      const entries = snapshot.docs.map((item) => item.data());
+      const results = await Promise.all(entries.map(async (entry) => {
+        try {
+          const roomSnap = await getDoc(doc(db, "rooms", entry.room_id));
+          return roomSnap.exists() ? { ...roomSnap.data(), room_id: entry.room_id } : null;
+        } catch { return null; }
+      }));
+      const rooms = results.filter(Boolean);
+      $("#myRooms").replaceChildren(...(rooms.length
+        ? rooms.map((room) => h("button", { class: "row", type: "button", onclick: () => openRoom(room.room_id) },
+            h("div", { class: "av" }, "◉"),
+            h("div", {}, h("strong", {}, room.name), h("small", {}, room.status === "open" ? "Open · " + room.member_count + "/" + room.max_members + " members" : "Closed"))
+          ))
+        : [h("p", { class: "empty" }, "You have not joined any rooms yet.")]));
+    },
+    (error) => {
+      console.error("Room list failed:", error);
+      $("#myRooms").replaceChildren(h("p", { class: "empty" }, "Could not load rooms. Check Firestore rules and try again."));
+    }
+  );
+}
+async function createPublicRoom() {
+  const name = $("#roomName").value.trim();
+  const nameCheck = validateRoomName(name);
+  const maxMembers = Number($("#roomMaxMembers").value);
+  const limitCheck = validateMemberLimit(maxMembers);
+  if (!nameCheck.valid) return toast(nameCheck.message);
+  if (!limitCheck.valid) return toast(limitCheck.message);
+  const button = $("#roomCreate");
+  button.disabled = true;
+  try {
+    let created = false;
+    let finalCode = "";
+    for (let attempt = 0; attempt < 12 && !created; attempt++) {
+      const code = generateRoomCode();
+      const roomId = doc(collection(db, "rooms")).id;
+      const roomRef = doc(db, "rooms", roomId);
+      const codeRef = doc(db, "room_codes", code);
+      const memberRef = doc(db, "rooms", roomId, "members", me.uid);
+      const indexRef = doc(db, "users", me.uid, "room_memberships", roomId);
+      const memberCount = 1;
+      const ok = await runTransaction(db, async (tx) => {
+        const codeSnap = await tx.get(codeRef);
+        if (codeSnap.exists()) return false;
+        tx.set(roomRef, {
+          room_id: roomId, name, owner_id: me.uid, visibility: "public",
+          max_members: maxMembers, member_count: memberCount, status: "open",
+          join_code: code, created_at: serverTimestamp()
+        });
+        tx.set(codeRef, { room_id: roomId, created_at: serverTimestamp() });
+        tx.set(memberRef, { uid: me.uid, role: "owner", join_code: code, joined_at: serverTimestamp() });
+        tx.set(indexRef, { room_id: roomId, name, join_code: code, role: "owner", joined_at: serverTimestamp() });
+        return true;
+      });
+      if (ok) { created = true; finalCode = code; }
+    }
+    if (!created) throw new Error("Could not generate a unique room code. Try again.");
+    $("#roomName").value = "";
+    toast("Room created. Share code " + finalCode + " with invited friends.");
+    openRoom((await getDoc(doc(db, "room_codes", finalCode))).data().room_id);
+  } catch (error) {
+    console.error("Room creation failed:", error);
+    toast(error && error.code === "permission-denied" ? "Room creation was blocked by Firestore rules. Deploy the updated firestore.rules file." : (error.message || "Could not create room."));
+  } finally { button.disabled = false; }
+}
+async function joinRoomByCode() {
+  const code = normalizeRoomCode($("#roomJoinCode").value);
+  if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) return toast("Enter a valid six-character room code.");
+  const button = $("#roomJoin");
+  button.disabled = true;
+  try {
+    const codeRef = doc(db, "room_codes", code);
+    const mapSnap = await getDoc(codeRef);
+    if (!mapSnap.exists()) throw new Error("No room was found for that code.");
+    const roomId = mapSnap.data().room_id;
+    const roomRef = doc(db, "rooms", roomId);
+    const memberRef = doc(db, "rooms", roomId, "members", me.uid);
+    const indexRef = doc(db, "users", me.uid, "room_memberships", roomId);
+    await runTransaction(db, async (tx) => {
+      const [roomSnap, memberSnap] = await Promise.all([tx.get(roomRef), tx.get(memberRef)]);
+      if (!roomSnap.exists()) throw new Error("This room is no longer available.");
+      const room = roomSnap.data();
+      if (memberSnap.exists()) return;
+      if (room.status !== "open") throw new Error("This room is closed.");
+      if (room.visibility !== "public") throw new Error("This room needs trusted-server password verification and is not available yet.");
+      if (room.member_count >= room.max_members) throw new Error("This room is full.");
+      tx.update(roomRef, { member_count: room.member_count + 1 });
+      tx.set(memberRef, { uid: me.uid, role: "member", join_code: code, joined_at: serverTimestamp() });
+      tx.set(indexRef, { room_id: roomId, name: room.name, join_code: code, role: "member", joined_at: serverTimestamp() });
+    });
+    $("#roomJoinCode").value = "";
+    toast("Joined room.");
+    openRoom(roomId);
+  } catch (error) {
+    console.error("Room join failed:", error);
+    toast(error && error.code === "permission-denied" ? "Join blocked by Firestore rules. Confirm the latest rules are deployed." : (error.message || "Could not join room."));
+  } finally { button.disabled = false; }
+}
+async function openRoom(roomId) {
+  stopRoomViewSubscriptions();
+  const roomRef = doc(db, "rooms", roomId);
+  try {
+    const [roomSnap, memberSnap] = await Promise.all([
+      getDoc(roomRef), getDoc(doc(db, "rooms", roomId, "members", me.uid))
+    ]);
+    if (!roomSnap.exists() || !memberSnap.exists()) return toast("You are not a member of this room.");
+    const room = roomSnap.data();
+    activeRoomId = roomId;
+    $("#roomTitle").textContent = room.name;
+    $("#roomStatus").textContent = room.status === "open" ? room.member_count + "/" + room.max_members + " members" : "Closed";
+    $("#roomCodeLabel").textContent = room.join_code || "Unavailable";
+    $("#roomClose").hidden = room.owner_id !== me.uid || room.status !== "open";
+    $("#roomSend").disabled = room.status !== "open";
+    $("#roomText").disabled = room.status !== "open";
+    $("#roomMessages").replaceChildren();
+    show("roomChat");
+    roomViewUnsubs.push(onSnapshot(
+      query(collection(db, "rooms", roomId, "messages"), orderBy("sent_at", "asc"), limit(100)),
+      (snapshot) => {
+        $("#roomMessages").replaceChildren(...snapshot.docs.map((item) => {
+          const message = item.data();
+          return h("div", { class: "room-message" + (message.sender_id === me.uid ? " mine" : "") },
+            h("div", {}, message.text),
+            h("small", {}, message.sender_name || "Member")
+          );
+        }));
+        $("#roomMessages").scrollTop = $("#roomMessages").scrollHeight;
+      },
+      (error) => toast("Could not load room messages. Check Firestore rules.")
+    ));
+    roomViewUnsubs.push(onSnapshot(
+      query(collection(db, "rooms", roomId, "members"), orderBy("joined_at", "asc")),
+      async (snapshot) => {
+        const members = snapshot.docs.map((item) => item.data());
+        const cards = await Promise.all(members.map(async (member) => {
+          const p = member.uid === me.uid ? me : await profile(member.uid);
+          const actions = [];
+          if (room.owner_id === me.uid && member.uid !== me.uid) {
+            actions.push(h("button", { type: "button", class: "danger", onclick: () => removeRoomMember(roomId, member.uid) }, "Remove"));
+          }
+          return h("div", { class: "room-member" },
+            h("span", {}, (p.username || "Member") + (member.role === "owner" ? " · Owner" : "")),
+            ...actions
+          );
+        }));
+        $("#roomMembers").replaceChildren(...cards);
+      },
+      () => toast("Could not load room members.")
+    ));
+  } catch (error) {
+    console.error("Opening room failed:", error);
+    toast(error && error.code === "permission-denied" ? "Room access was denied by Firestore rules." : "Could not open this room.");
+  }
+}
+async function removeRoomMember(roomId, uid) {
+  if (!confirm("Remove this member from the room?")) return;
+  try {
+    await runTransaction(db, async (tx) => {
+      const roomRef = doc(db, "rooms", roomId);
+      const memberRef = doc(db, "rooms", roomId, "members", uid);
+      const indexRef = doc(db, "users", uid, "room_memberships", roomId);
+      const [roomSnap, memberSnap, indexSnap] = await Promise.all([tx.get(roomRef), tx.get(memberRef), tx.get(indexRef)]);
+      if (!roomSnap.exists() || !memberSnap.exists() || !indexSnap.exists()) throw new Error("Member is no longer in this room.");
+      if (roomSnap.data().owner_id !== me.uid || uid === me.uid) throw new Error("Only the owner can remove another member.");
+      tx.update(roomRef, { member_count: roomSnap.data().member_count - 1 });
+      tx.delete(memberRef);
+      tx.delete(indexRef);
+    });
+    toast("Member removed.");
+  } catch (error) { toast(error.message || "Could not remove the member."); }
+}
+async function closeRoom() {
+  const roomId = activeRoomId;
+  if (!roomId || !confirm("Close this room? Members can still read past messages, but nobody can send new messages or join.")) return;
+  try {
+    await runTransaction(db, async (tx) => {
+      const roomRef = doc(db, "rooms", roomId);
+      const roomSnap = await tx.get(roomRef);
+      if (!roomSnap.exists() || roomSnap.data().owner_id !== me.uid) throw new Error("Only the owner can close this room.");
+      if (roomSnap.data().status === "closed") return;
+      tx.update(roomRef, { status: "closed" });
+      tx.delete(doc(db, "room_codes", roomSnap.data().join_code));
+    });
+    $("#roomStatus").textContent = "Closed";
+    $("#roomClose").hidden = true;
+    $("#roomSend").disabled = true;
+    $("#roomText").disabled = true;
+    toast("Room closed.");
+  } catch (error) { toast(error.message || "Could not close room."); }
+}
+async function leaveRoom() {
+  const roomId = activeRoomId;
+  if (!roomId) return;
+  try {
+    await runTransaction(db, async (tx) => {
+      const roomRef = doc(db, "rooms", roomId);
+      const memberRef = doc(db, "rooms", roomId, "members", me.uid);
+      const indexRef = doc(db, "users", me.uid, "room_memberships", roomId);
+      const roomSnap = await tx.get(roomRef);
+      const [memberSnap, indexSnap] = await Promise.all([tx.get(memberRef), tx.get(indexRef)]);
+      if (!roomSnap.exists() || !memberSnap.exists() || !indexSnap.exists()) throw new Error("You are no longer in this room.");
+      const room = roomSnap.data();
+      if (room.owner_id === me.uid && room.member_count > 1 && room.status === "open") {
+        throw new Error("Close the room before leaving as its owner.");
+      }
+      tx.update(roomRef, room.member_count === 1
+        ? { member_count: 0, status: "closed" }
+        : { member_count: room.member_count - 1 });
+      if (room.member_count === 1 && room.join_code) tx.delete(doc(db, "room_codes", room.join_code));
+      tx.delete(memberRef);
+      tx.delete(indexRef);
+    });
+    stopRoomViewSubscriptions();
+    activeRoomId = null;
+    show("rooms");
+    toast("You left the room.");
+  } catch (error) { toast(error.message || "Could not leave room."); }
+}
+$("#roomCreate").onclick = createPublicRoom;
+$("#roomJoin").onclick = joinRoomByCode;
+$("#roomClose").onclick = closeRoom;
+$("#roomLeave").onclick = leaveRoom;
+$("#roomComposer").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const text = $("#roomText").value.trim(), roomId = activeRoomId;
+  if (!text || !roomId || text.length > 4000) return;
+  const button = $("#roomSend");
+  button.disabled = true;
+  try {
+    const ref = doc(collection(db, "rooms", roomId, "messages"));
+    await setDoc(ref, {
+      message_id: ref.id, sender_id: me.uid,
+      sender_name: me.username || "Member",
+      text, sent_at: serverTimestamp()
+    });
+    $("#roomText").value = "";
+  } catch (error) {
+    console.error("Room message failed:", error);
+    toast(error && error.code === "permission-denied" ? "Only current room members can send messages in an open room." : "Message not sent. Try again.");
+  } finally { button.disabled = $("#roomStatus").textContent === "Closed"; }
+});
+
 
 /* ---------- Chat ---------- */
 function closeChat() { if (cur) cur.subs.forEach((f) => f()); cur = null; }
