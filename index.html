@@ -115,6 +115,25 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
 .game-status{color:var(--mut);font-size:13px}
 .games-note{font-size:12px;line-height:1.45;color:var(--mut);margin:12px 2px}
 @media(max-width:360px){.game-grid{grid-template-columns:1fr}.game-card{min-height:100px}}
+/* Module 11.1 — Snake game */
+.snake-content{min-height:0;flex:1;overflow:auto;padding:0 0 18px;overscroll-behavior:contain}
+.snake-scorebar{display:flex;gap:10px;justify-content:center;margin:10px 0}
+.snake-score{flex:1;max-width:170px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;text-align:center}
+.snake-score strong{display:block;font-size:22px;color:var(--orange);font-variant-numeric:tabular-nums}
+.snake-score small{font-size:11px;text-transform:uppercase;letter-spacing:.6px}
+.snake-arena{width:min(100%,420px);margin:0 auto}
+#snakeCanvas{display:block;width:100%;height:auto;aspect-ratio:1;border:1px solid var(--line);border-radius:14px;background:#081126;touch-action:none}
+.snake-status{text-align:center;min-height:42px;padding:10px 4px;color:#d5ddf5;font-size:14px}
+.snake-actions{display:flex;gap:8px;justify-content:center}
+.snake-actions button{flex:1;max-width:180px}
+.snake-pad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,54px);gap:7px;justify-content:center;margin:12px auto 4px}
+.snake-pad button{padding:0;font-size:22px;font-weight:800;touch-action:manipulation;user-select:none}
+.snake-pad [data-direction="up"]{grid-column:2;grid-row:1}
+.snake-pad [data-direction="left"]{grid-column:1;grid-row:2}
+.snake-pad [data-direction="down"]{grid-column:2;grid-row:2}
+.snake-pad [data-direction="right"]{grid-column:3;grid-row:2}
+.snake-help{text-align:center;color:var(--mut);font-size:12px;line-height:1.45;margin:10px 4px}
+@media(max-width:360px){.snake-pad{grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,50px)}}
 </style>
 </head>
 <body>
@@ -236,6 +255,31 @@ small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;whit
       <button id="gamePlay" type="button" disabled>Playable in a later module</button>
     </section>
     <p class="games-note">Game progress and multiplayer invitations are not connected yet. Your chats, rooms, calls, and account data are unchanged when you open this library.</p>
+  </div>
+</main>
+
+<main id="snakeGame" class="screen" hidden>
+  <header><button id="snakeBack" type="button" aria-label="Back to Game Library">←</button><b>Snake</b><span></span></header>
+  <div class="snake-content">
+    <div class="snake-scorebar">
+      <div class="snake-score"><small>Score</small><strong id="snakeScore">0</strong></div>
+      <div class="snake-score"><small>Best</small><strong id="snakeBest">0</strong></div>
+    </div>
+    <div class="snake-arena">
+      <canvas id="snakeCanvas" width="400" height="400" tabindex="0" role="img" aria-label="Snake game board. Use the on-screen arrow buttons or keyboard arrow keys."></canvas>
+    </div>
+    <p id="snakeStatus" class="snake-status" role="status" aria-live="polite">Tap Start to play.</p>
+    <div class="snake-actions">
+      <button id="snakePause" type="button">Pause</button>
+      <button id="snakeRestart" class="pri" type="button">Start / Restart</button>
+    </div>
+    <div class="snake-pad" role="group" aria-label="Snake direction controls">
+      <button type="button" data-direction="up" aria-label="Move up">↑</button>
+      <button type="button" data-direction="left" aria-label="Move left">←</button>
+      <button type="button" data-direction="down" aria-label="Move down">↓</button>
+      <button type="button" data-direction="right" aria-label="Move right">→</button>
+    </div>
+    <p class="snake-help">Collect the orange food to earn 10 points. Avoid the walls and your own tail. Use the arrow keys or W/A/S/D on a keyboard, or tap the controls above.</p>
   </div>
 </main>
 
@@ -376,6 +420,7 @@ import { createOnboardingController } from "./onboarding.js";
 import { getPermissionStatus, requestPermission, showPermissionSettings, askForNotificationsOnce, requestCallMedia } from "./permissions.js";
 import { createCallsController } from "./calls.js";
 import { filterGames, getGameById } from "./games.mjs";
+import { createSnakeGameController } from "./snake-game.mjs";
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
 
 window.__kc = 1; // tells the safety net above that the app script started (so Firebase was downloaded)
@@ -424,6 +469,7 @@ let notificationUnsub = null;
 let notificationItems = [];
 let gameFilter = "all";
 let selectedGameId = null;
+let snakeGameController = null;
 const cache = {};
 
 /* ---------- Login ---------- */
@@ -470,6 +516,10 @@ async function onUser(u) {
     await callsController.hangup("Account changed").catch(() => {});
     callsController.destroy();
     callsController = null;
+  }
+  if (snakeGameController) {
+    snakeGameController.destroy();
+    snakeGameController = null;
   }
   unsubs.forEach((f) => f()); unsubs = []; clearInterval(beat); closeChat(); stopRoomSubscriptions();
   if (notificationUnsub) notificationUnsub(); notificationUnsub = null; notificationItems = [];
@@ -633,10 +683,13 @@ function selectGame(id) {
   $("#gameDetailTitle").textContent = game.title;
   $("#gameDetailMeta").textContent = game.genre + " · " + game.players;
   $("#gameDetailDescription").textContent = game.description;
-  $("#gameDetailStatus").textContent = "Coming in an upcoming game module. This preview does not start a playable game yet.";
+  const playable = game.id === "snake";
+  $("#gameDetailStatus").textContent = playable
+    ? "Playable now! Use the arrow buttons or keyboard controls to guide the snake."
+    : "Coming in an upcoming game module. This preview does not start a playable game yet.";
   $("#gameDetail").hidden = false;
-  $("#gamePlay").disabled = true;
-  $("#gamePlay").textContent = "Playable in a later module";
+  $("#gamePlay").disabled = !playable;
+  $("#gamePlay").textContent = playable ? "Play Snake" : "Playable in a later module";
   renderGameCatalog();
 }
 
@@ -655,6 +708,13 @@ function openGames() {
   $("#gameDetail").hidden = true;
   setGameFilter("all");
   show("games");
+}
+
+function playSelectedGame() {
+  if (selectedGameId !== "snake") return;
+  if (!snakeGameController) snakeGameController = createSnakeGameController($("#snakeGame"));
+  show("snakeGame");
+  snakeGameController.start();
 }
 
 const onboarding = createOnboardingController({
@@ -737,6 +797,14 @@ $("#gameSearch").addEventListener("input", renderGameCatalog);
 $("#gameFilterAll").onclick = () => setGameFilter("all");
 $("#gameFilterSolo").onclick = () => setGameFilter("solo");
 $("#gameFilterMulti").onclick = () => setGameFilter("multiplayer");
+$("#gamePlay").onclick = playSelectedGame;
+$("#snakeBack").onclick = () => {
+  if (snakeGameController) {
+    snakeGameController.destroy();
+    snakeGameController = null;
+  }
+  show("games");
+};
 $("#roomChatBack").onclick = () => { stopRoomViewSubscriptions(); show("rooms"); };
 $("#openSettings").onclick = async () => {
   show("settings");
