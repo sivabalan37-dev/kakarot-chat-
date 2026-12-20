@@ -1,3 +1,4 @@
+// Module 11.4 coverage: deck composition, pair resolution, and game completion.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createMemoryMatchState, flipMemoryCard, resolveMemoryPair, MEMORY_MATCH_SYMBOLS } from "../memory-match-logic.mjs";
