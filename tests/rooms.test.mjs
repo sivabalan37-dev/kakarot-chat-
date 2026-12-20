@@ -41,6 +41,7 @@ test("member limits accept only whole numbers from 2 to 50", () => {
 test("room authorization is membership-scoped and code documents cannot be listed", () => {
   assert.match(rules, /match \/rooms\/{roomId}/);
   assert.match(rules, /allow get: if isRoomMember\(roomId\)/);
+  assert.match(rules, /resource\.data\.visibility == "public" && resource\.data\.status == "open"/);
   assert.match(rules, /match \/room_codes\/{code}/);
   assert.match(rules, /allow list: if false/);
 });
