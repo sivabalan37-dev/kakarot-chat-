@@ -1,0 +1,9 @@
+import test from "node:test";import assert from "node:assert/strict";import {createPaddleRallyState,movePaddleRally,pausePaddleRally,tickPaddleRally} from "../paddle-rally-logic.mjs";import {getGameById} from "../games.mjs";import {readFileSync} from "node:fs";
+test("starts centered with zero score",()=>{const s=createPaddleRallyState();assert.equal(s.ball.x,.5);assert.deepEqual(s.score,{left:0,right:0});});
+test("paddles move within the arena",()=>{let s=createPaddleRallyState();for(let i=0;i<30;i++)s=movePaddleRally(s,"left",-1);assert.ok(s.paddles.left>=.11);for(let i=0;i<30;i++)s=movePaddleRally(s,"right",1);assert.ok(s.paddles.right<=.89);});
+test("ball bounces from top and bottom boundaries",()=>{let s=createPaddleRallyState();s={...s,ball:{x:.5,y:.021,vx:.01,vy:-.01}};const n=tickPaddleRally(s);assert.ok(n.ball.vy>0);});
+test("paddle collision reverses horizontal velocity",()=>{let s=createPaddleRallyState();s={...s,ball:{x:.06,y:.5,vx:-.01,vy:0}};assert.ok(tickPaddleRally(s).ball.vx>0);});
+test("missed ball awards point and resets serve",()=>{let s=createPaddleRallyState();s={...s,ball:{x:-.01,y:.5,vx:-.01,vy:0}};const n=tickPaddleRally(s);assert.equal(n.score.right,1);assert.equal(n.ball.x,.5);});
+test("first player to seven wins and locks play",()=>{let s=createPaddleRallyState();s={...s,score:{left:6,right:0},ball:{x:1.01,y:.5,vx:.01,vy:0}};const n=tickPaddleRally(s);assert.equal(n.status,"over");assert.equal(n.winner,"left");assert.equal(tickPaddleRally(n),n);});
+test("pause and resume preserve score",()=>{const s=createPaddleRallyState(),p=pausePaddleRally(s);assert.equal(p.status,"paused");assert.equal(pausePaddleRally(p).status,"playing");});
+test("Paddle Rally is enabled and has connected controls",()=>{const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");assert.equal(getGameById("pong").playable,true);assert.match(html,/id="paddleRallyArena"/);assert.match(html,/createPaddleRallyController/);});
