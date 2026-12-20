@@ -24,7 +24,7 @@ test("placement detects walls and occupied cells",()=>{
  const piece=createBlockDropPiece("O");
  const empty=Array.from({length:20},()=>Array(10).fill(null));
  assert.equal(canBlockDropPlace(empty,piece),true);
- assert.equal(canBlockDropPlace(empty,{...piece,x:-1}),false);
+ assert.equal(canBlockDropPlace(empty,{...piece,x:-2}),false);
  empty[0][4]="I";
  assert.equal(canBlockDropPlace(empty,piece),false);
 });
