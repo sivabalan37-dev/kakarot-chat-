@@ -13,7 +13,6 @@ on:
       - "calls-validation.mjs"
       - "tests/notifications.test.mjs"
       - "tests/notifications-emulator.test.mjs"
-      - "calls.js"
       - "firestore.indexes.json"
       - "firebase.json"
       - "storage.rules"
