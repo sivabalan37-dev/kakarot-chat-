@@ -245,7 +245,8 @@ service cloud.firestore {
         && request.resource.data.status == "open"
         && request.resource.data.join_code.matches('^[A-HJ-NP-Z2-9]{6}$')
         && request.resource.data.expires_at is timestamp
-        && request.resource.data.expires_at > request.time
+        && request.resource.data.expires_at >= request.time + duration.value(1, 'h')
+        && request.resource.data.expires_at <= request.time + duration.value(7, 'd')
         && request.resource.data.created_at == request.time
         && existsAfter(roomMemberPath(roomId, request.auth.uid))
         && getAfter(roomMemberPath(roomId, request.auth.uid)).data.role == "owner"
@@ -357,6 +358,7 @@ service cloud.firestore {
           && (memberUid == request.auth.uid || isRoomOwner(roomId))
           && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.member_count
             == get(/databases/$(database)/documents/rooms/$(roomId)).data.member_count - 1
+          && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.last_removed_uid == memberUid
           && !existsAfter(roomIndexPath(memberUid, roomId));
       }
 
